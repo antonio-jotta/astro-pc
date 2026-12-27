@@ -1,0 +1,171 @@
+{
+  "reproduction/experiments/testing/components/analyze.py": {
+    "sha256": "cccfe623190e569c1105f2d7d94096c0f5b9f2dc0b00ef4da99a226858647ac2",
+    "source": "manuscript/testing/components/analyze.py",
+    "upstream_sha256": "cccfe623190e569c1105f2d7d94096c0f5b9f2dc0b00ef4da99a226858647ac2"
+  },
+  "reproduction/experiments/testing/components/analyze_sweep.py": {
+    "sha256": "5b4dd5712450e6071f751e6994f883c56e75d74f262ab83b2e77f601fe841751",
+    "source": "manuscript/testing/components/analyze_sweep.py",
+    "upstream_sha256": "5b4dd5712450e6071f751e6994f883c56e75d74f262ab83b2e77f601fe841751"
+  },
+  "reproduction/experiments/testing/components/check_reference.py": {
+    "sha256": "4c7d94522bc354c5721648cc566fe859999bbf44941adee2618ff94e334bd9fd",
+    "source": "manuscript/testing/components/check_reference.py",
+    "upstream_sha256": "4c7d94522bc354c5721648cc566fe859999bbf44941adee2618ff94e334bd9fd"
+  },
+  "reproduction/experiments/testing/components/learning_sweep.py": {
+    "sha256": "d42f885471be4940233c6620eca2f4e169e9d89edccd1ef9386a2fa3060cdd4a",
+    "source": "manuscript/testing/components/learning_sweep.py",
+    "upstream_sha256": "d42f885471be4940233c6620eca2f4e169e9d89edccd1ef9386a2fa3060cdd4a"
+  },
+  "reproduction/experiments/testing/components/probe.py": {
+    "sha256": "d38448d3db530b05bdb0ae63b284333d6989759fac502c3d05f412446ce9ce71",
+    "source": "manuscript/testing/components/probe.py",
+    "upstream_sha256": "d38448d3db530b05bdb0ae63b284333d6989759fac502c3d05f412446ce9ce71"
+  },
+  "reproduction/experiments/testing/mnist/rerun_xor.py": {
+    "sha256": "374dbde49a3765cecf067e6fbae6521c77abdb32392789d1c5067fccdc898df8",
+    "source": "manuscript/testing/mnist/rerun_xor.py",
+    "upstream_sha256": "374dbde49a3765cecf067e6fbae6521c77abdb32392789d1c5067fccdc898df8"
+  },
+  "reproduction/experiments/testing/mnist/s3/plot.py": {
+    "sha256": "321ca79b8376f7af0b6c0aa297ebcb95ecaeb3a97087a80d82420968f4d9f4b2",
+    "source": "manuscript/testing/mnist/s3/plot.py",
+    "upstream_sha256": "85e947c1c03e42cbdc8d84c72b906e50594aebc138c985317ec3acfc4ff875b2"
+  },
+  "reproduction/experiments/testing/statistics/import_upstream.py": {
+    "sha256": "74baeba2e05ff91a41b63973eaa89f0b4846a4db29572d2bfcdc45e42635ea6b",
+    "source": "manuscript/testing/statistics/import_upstream.py",
+    "upstream_sha256": "74baeba2e05ff91a41b63973eaa89f0b4846a4db29572d2bfcdc45e42635ea6b"
+  },
+  "reproduction/experiments/testing/statistics/paired_analysis.py": {
+    "sha256": "e9ef6f7721567152155a4c14130b0eef886cc6412a38d34c38884a7246df8695",
+    "source": "manuscript/testing/statistics/paired_analysis.py",
+    "upstream_sha256": "e9ef6f7721567152155a4c14130b0eef886cc6412a38d34c38884a7246df8695"
+  },
+  "reproduction/experiments/testing/statistics/replicate/confidence_readouts.py": {
+    "sha256": "cc33eca3ae297a194c0e8de1e133baf986dec635e87b882b948fdb19b343d739",
+    "source": "manuscript/testing/statistics/replicate/confidence_readouts.py",
+    "upstream_sha256": "cc33eca3ae297a194c0e8de1e133baf986dec635e87b882b948fdb19b343d739"
+  },
+  "reproduction/experiments/testing/statistics/replicate/pruning_control.py": {
+    "sha256": "25c25155694312141b8ed507dff9b7f7826821ae83298a6e42d23378470986e4",
+    "source": "manuscript/testing/statistics/replicate/pruning_control.py",
+    "upstream_sha256": "25c25155694312141b8ed507dff9b7f7826821ae83298a6e42d23378470986e4"
+  },
+  "reproduction/experiments/testing/statistics/replicate/replay.py": {
+    "sha256": "c9d5e66f0350f5c3055a949490d1614d25711357cacbd6d78fe93fea6d9a8dd8",
+    "source": "manuscript/testing/statistics/replicate/replay.py",
+    "upstream_sha256": "c9d5e66f0350f5c3055a949490d1614d25711357cacbd6d78fe93fea6d9a8dd8"
+  },
+  "reproduction/experiments/testing/statistics/replicate/upstream_sha256.json": {
+    "sha256": "c7a50cce89ae7667222e5788317b2beee51898cd0b140dad87c6413617a7df79",
+    "source": "manuscript/testing/statistics/replicate/upstream_sha256.json",
+    "upstream_sha256": "c7a50cce89ae7667222e5788317b2beee51898cd0b140dad87c6413617a7df79"
+  },
+  "reproduction/experiments/testing/training/evaluate_original.py": {
+    "sha256": "7d8fc6dc1e04deaf728b23f8b72798b654cedd803b1f6b561d6f5d69344b06fb",
+    "source": "manuscript/testing/training/evaluate_original.py",
+    "upstream_sha256": "7d8fc6dc1e04deaf728b23f8b72798b654cedd803b1f6b561d6f5d69344b06fb"
+  },
+  "reproduction/experiments/testing/training/measure_curvature.py": {
+    "sha256": "33200d07d0bd7adbe7acf993d0a939cdd03e2b32d4b26d2d054ce344a2be1689",
+    "source": "manuscript/testing/training/measure_curvature.py",
+    "upstream_sha256": "33200d07d0bd7adbe7acf993d0a939cdd03e2b32d4b26d2d054ce344a2be1689"
+  },
+  "reproduction/experiments/testing/training/replay/analysis.py": {
+    "sha256": "60f27261378a58540528393ae81ae9e40425dae8c216cec924fe6f32e139f11d",
+    "source": "manuscript/testing/training/replay/analysis.py",
+    "upstream_sha256": "60f27261378a58540528393ae81ae9e40425dae8c216cec924fe6f32e139f11d"
+  },
+  "reproduction/experiments/testing/training/replay/describe_traces.py": {
+    "sha256": "4a12aed8f137278096bc2c695e404049e223c5979c29d26cba3041a386594860",
+    "source": "manuscript/testing/training/replay/describe_traces.py",
+    "upstream_sha256": "4a12aed8f137278096bc2c695e404049e223c5979c29d26cba3041a386594860"
+  },
+  "reproduction/experiments/testing/training/replay/fgsm_replay.py": {
+    "sha256": "588befab2b9c3ffa946eafd8b2df3f41248b65a858d43e6b482bfca5ffa3e69d",
+    "source": "manuscript/testing/training/replay/fgsm_replay.py",
+    "upstream_sha256": "588befab2b9c3ffa946eafd8b2df3f41248b65a858d43e6b482bfca5ffa3e69d"
+  },
+  "reproduction/experiments/testing/training/replay/mismatch_stats.py": {
+    "sha256": "fc0ce20a897b22caa9b5e5671d5de13e09195ce6de96f966bbf1d132b0a7cfc9",
+    "source": "manuscript/testing/training/replay/mismatch_stats.py",
+    "upstream_sha256": "fc0ce20a897b22caa9b5e5671d5de13e09195ce6de96f966bbf1d132b0a7cfc9"
+  },
+  "reproduction/experiments/testing/training/replay/protocol.json": {
+    "sha256": "aa268498db80dcc6777caff458837e137ec19fed0be0b31a9df45977ab2edd02",
+    "source": "manuscript/testing/training/replay/protocol.json",
+    "upstream_sha256": "aa268498db80dcc6777caff458837e137ec19fed0be0b31a9df45977ab2edd02"
+  },
+  "reproduction/experiments/testing/training/replay/replay_core.py": {
+    "sha256": "c3204f77e2194a305f3a588371b33f091fad79d25de0c989288a49b52bf12dcf",
+    "source": "manuscript/testing/training/replay/replay_core.py",
+    "upstream_sha256": "c3204f77e2194a305f3a588371b33f091fad79d25de0c989288a49b52bf12dcf"
+  },
+  "reproduction/experiments/testing/training/replay/replay_mnist.py": {
+    "sha256": "60e45ddd798d426b2713059ceec7257c8e98c98c6fe0b1b7a240a178a9207359",
+    "source": "manuscript/testing/training/replay/replay_mnist.py",
+    "upstream_sha256": "60e45ddd798d426b2713059ceec7257c8e98c98c6fe0b1b7a240a178a9207359"
+  },
+  "reproduction/experiments/testing/training/replay/run_all.py": {
+    "sha256": "56dd331ebecf3993e5284275ed2966fb80cccb71c1d581e891cde4f6e26282c8",
+    "source": "manuscript/testing/training/replay/run_all.py",
+    "upstream_sha256": "56dd331ebecf3993e5284275ed2966fb80cccb71c1d581e891cde4f6e26282c8"
+  },
+  "reproduction/experiments/testing/training/results/protocol.json": {
+    "sha256": "f85f72c8c9174955623d99cd23886fb7e7d49068acbe56429c00925d6ff0201c",
+    "source": "manuscript/testing/training/results/protocol.json",
+    "upstream_sha256": "f85f72c8c9174955623d99cd23886fb7e7d49068acbe56429c00925d6ff0201c"
+  },
+  "reproduction/experiments/testing/training/results_full/protocol.json": {
+    "sha256": "726d8f95f977dca30005d3d5fcaa42796db0ebd1dd01c67373c44df2783d4232",
+    "source": "manuscript/testing/training/results_full/protocol.json",
+    "upstream_sha256": "726d8f95f977dca30005d3d5fcaa42796db0ebd1dd01c67373c44df2783d4232"
+  },
+  "reproduction/experiments/testing/training/results_full_fgsm/protocol.json": {
+    "sha256": "2a0c26d0659992ee6a6662f35965b803e01520ed95e0465efb33e14717f40196",
+    "source": "manuscript/testing/training/results_full_fgsm/protocol.json",
+    "upstream_sha256": "2a0c26d0659992ee6a6662f35965b803e01520ed95e0465efb33e14717f40196"
+  },
+  "reproduction/experiments/testing/training/run_mnist.py": {
+    "sha256": "34453e6b664e2b4f6747c893d02492c22cb41a9c560fc574c320e1c65f47b8de",
+    "source": "manuscript/testing/training/run_mnist.py",
+    "upstream_sha256": "34453e6b664e2b4f6747c893d02492c22cb41a9c560fc574c320e1c65f47b8de"
+  },
+  "reproduction/experiments/testing/training/schedule_trace.py": {
+    "sha256": "03cc340b25d24c099d070bce46dbea38e88541a46e872ca5c0174f49e4569f2d",
+    "source": "manuscript/testing/training/schedule_trace.py",
+    "upstream_sha256": "03cc340b25d24c099d070bce46dbea38e88541a46e872ca5c0174f49e4569f2d"
+  },
+  "reproduction/experiments/testing/training/summarize_mnist.py": {
+    "sha256": "d8e29dd2da56ab3ea60661c932a13389fafa4cbbf63bd7fd46e0607e1b525938",
+    "source": "manuscript/testing/training/summarize_mnist.py",
+    "upstream_sha256": "d8e29dd2da56ab3ea60661c932a13389fafa4cbbf63bd7fd46e0607e1b525938"
+  },
+  "reproduction/paper/context_figure.py": {
+    "sha256": "68556d354592c5d94e87da84b24b01c41d0dfc01ef2b38a0929a2e58b333285d",
+    "source": "Astro-PC analysis"
+  },
+  "reproduction/paper/matched.py": {
+    "sha256": "806715ad191b835d5d276027ca069c15a9a936c8f0335041262ad790a5e85f0d",
+    "source": "Astro-PC analysis"
+  },
+  "reproduction/paper/returns.py": {
+    "sha256": "23ec14a2b36a0851acffc16070f543760721b6082f59fb1efb7746865a874e9c",
+    "source": "Astro-PC analysis"
+  },
+  "docs/astro_pc-scheme.png": {
+    "sha256": "a7c6c95fb51df0e93a4fb06123e29cd31e897ab88a687b6f3b9f8d3b7a14d201",
+    "source": "Figures 1–2 in the paper by Jotta and Pequito"
+  },
+  "docs/tripartite_synapse.jpg": {
+    "sha256": "959c0bcad470934591a25694716d22514bb686f8fa7bf6039f97cf4e278623fa",
+    "source": "Figures 1–2 in the paper by Jotta and Pequito"
+  },
+  "reproduction/paper/ablations.py": {
+    "sha256": "3b37780cb7598863f763c474263f4c274934ed6645d56c4a07b7c5466bb165c9",
+    "source": "Astro-PC analysis"
+  }
+}

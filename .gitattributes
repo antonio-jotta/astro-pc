@@ -1,0 +1,5 @@
+# Keep text identical in Windows and Linux source archives.
+* text=auto eol=lf
+
+# Preserve the byte digests of the reference scripts.
+reproduction/experiments/testing/** -text !eol

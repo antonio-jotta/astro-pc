@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astro-PC · Figures and tables</title>
+<style>
+:root {
+  --ink:#142f3e; --muted:#516875; --teal:#006e68; --rust:#a3471e;
+  --line:#dae3e5; --paper:#f5f8f8; --top:68px; --gap:24px;
+  font:15px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--paper);
+  scroll-padding-top:calc(var(--top) + var(--gap));
+}
+* { box-sizing:border-box }
+body,h1,h2,p,figure { margin:0 }
+a { color:inherit; text-decoration:none }
+a:hover { color:var(--teal) }
+:focus-visible { outline:3px solid #e3974f; outline-offset:2px }
+.wrap { width:min(1280px,94%); margin:auto }
+header { position:sticky; top:0; z-index:3; border-bottom:1px solid var(--line); background:white }
+header .wrap,.brand,.source,.links,figcaption,.meta,footer { display:flex; align-items:center; gap:12px }
+header .wrap { height:var(--top) }
+.brand { font-size:22px; font-weight:700; letter-spacing:-.7px }
+.brand svg { width:36px; height:36px }
+.subtitle { border-left:1px solid var(--line); padding-left:16px; margin-left:5px; color:var(--muted) }
+.source { margin-left:auto; color:var(--teal); font-weight:600; font-size:14px; gap:7px }
+.source::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor }
+.partial { color:var(--rust) }
+.manifest { margin-left:12px; font-size:14px; border:1px solid var(--line); padding:6px 12px; border-radius:7px }
+.manifest:hover,.links a:hover { background:#e9f4f2; border-color:#90bdb8 }
+.layout { display:grid; grid-template-columns:254px minmax(0,1fr); gap:32px; padding-block:var(--gap) }
+details { position:sticky; top:calc(var(--top) + var(--gap)); align-self:start }
+summary { display:none }
+nav { overflow:auto; max-height:calc(100vh - var(--top) - 2 * var(--gap)); scrollbar-width:thin; scrollbar-color:#cddcdc transparent; padding-right:6px }
+.kicker,nav h2 { font:700 11px/1.45 "Segoe UI",system-ui,sans-serif; letter-spacing:1.55px; text-transform:uppercase }
+nav h2 { color:var(--muted); margin:7px 10px 11px }
+nav a + h2 { padding-top:18px; border-top:1px solid var(--line); margin-top:17px }
+nav a { display:flex; gap:8px; align-items:baseline; padding:6px 10px; font-size:13.5px; border-radius:7px; line-height:1.45 }
+nav span { font-size:12px; font-weight:600; min-width:46px; font-variant-numeric:tabular-nums }
+nav a:hover { background:#ebf1f1 }
+nav a[aria-current] { color:#005952; font-weight:600; background:#dcefeb }
+.figure { color:var(--teal) }
+.table { color:var(--rust) }
+.cover { isolation:isolate; position:relative; overflow:hidden; background:linear-gradient(112deg,#112f3e,#0b414a);
+         color:white; padding:clamp(26px,3.3vw,49px); border-radius:16px }
+.cover svg { position:absolute; z-index:-1; right:-2%; top:0; width:39%; height:100%; mask-image:linear-gradient(to right,transparent,#000 22%) }
+.cover .kicker { color:#9fe2d7; display:flex; align-items:center; gap:12px }
+.cover .kicker::before { content:""; width:30px; height:2px; background:#eda876 }
+h1 { font:normal clamp(32px,3.2vw,47px)/1.12 Georgia,serif; max-width:min(15em,70%); letter-spacing:-.025em; margin:17px 0 24px }
+.authors { font-weight:500; font-size:16px }
+.institute { color:#c2d7dc; font-size:13px; margin-top:2px }
+.notice { padding:16px 22px; background:#fff3e7; color:#803a19; border-left:3px solid #ca692d; margin-top:var(--gap) }
+.notice a, footer a { text-decoration:underline; text-underline-offset:3px }
+article { background:white; border:1px solid var(--line); padding:clamp(20px,2.4vw,36px);
+          margin-top:var(--gap); border-radius:15px; box-shadow:0 3px 6px #163a421f,0 1px 2px #122e3805 }
+.meta { justify-content:space-between; margin-bottom:8px }
+.meta .kicker { display:flex; gap:10px; align-items:center }
+.meta .kicker::after { content:""; width:25px; height:1px; background:currentColor }
+h2 { font:normal clamp(25px,2.1vw,32px)/1.22 Georgia,serif; letter-spacing:-.02em }
+.caption { color:var(--muted); margin-top:9px; max-width:76ch; line-height:1.62 }
+.panels { margin-top:24px }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 22px }
+figure { display:flex; flex-direction:column; justify-content:space-between }
+figcaption { justify-content:space-between; flex-wrap:wrap; margin-top:12px; color:var(--muted); font-size:13px }
+figcaption strong { color:var(--ink); font-size:14px }
+.zoom { cursor:zoom-in; display:block }
+img { display:block; margin:auto; width:100%; height:auto; object-fit:contain; max-height:640px }
+.grid img { max-height:340px }
+#figure-1 { display:grid; align-items:center; grid-template-columns:4fr 5fr; gap:5% }
+#figure-1 .panels { margin:0 }
+#figure-1 img { max-height:345px }
+#figure-1 .caption { margin-top:16px }
+#figure-1 .links { margin-top:23px }
+.links { gap:6px; font-weight:600; font-size:12px; color:var(--teal) }
+.links a { display:inline-block; padding:5px 10px; border-radius:6px; border:1px solid var(--line) }
+.links small { font-size:12px; color:var(--muted); margin-right:6px; font-weight:400 }
+.scroll { overflow:auto; max-height:480px; margin-top:21px; border:1px solid var(--line); border-radius:8px }
+table { width:100%; border-spacing:0; font-size:13px; font-variant-numeric:tabular-nums; text-align:right }
+th,td { white-space:nowrap; padding:10px 13px; border-bottom:1px solid #e7eeee }
+thead th { position:sticky; top:0; color:#354f5e; background:#eff4f4; font-weight:600; font-size:12px }
+th:first-child,td:first-child,.text { text-align:left }
+tr:last-child td { border-bottom:0 }
+tbody tr:nth-child(even) { background:#fafcfc }
+tbody tr:hover { background:#edf7f5 }
+footer { justify-content:space-between; margin:30px 0 18px; color:var(--muted); font-size:13px }
+footer a { white-space:nowrap }
+dialog { width:95vw; padding:16px; border:0; border-radius:10px; color:var(--ink) }
+dialog::backdrop { background:#071e2ad9 }
+dialog img { max-height:80vh }
+button { font:inherit; border:1px solid var(--line); background:white; color:inherit; border-radius:6px; padding:4px 12px; cursor:pointer }
+@media (max-width:980px) {
+  :root { --top:58px; --gap:16px; scroll-padding-top:120px }
+  .layout { display:block; padding-top:0 }
+  details { z-index:2; top:var(--top); background:var(--paper); margin-bottom:8px }
+  summary { display:list-item; padding:12px 4px; cursor:pointer; font-weight:600 }
+  nav { max-height:60vh; padding:6px; border:1px solid var(--line); border-radius:8px; background:white }
+  h1 { font-size:clamp(31px,4.7vw,42px) }
+}
+@media (max-width:700px) {
+  .wrap { width:93% }
+  header .wrap,.brand { gap:6px }
+  .brand { font-size:18px }
+  .brand svg { width:26px }
+  .subtitle,.manifest { display:none }
+  .source { font-size:12px }
+  .cover { padding:26px 20px }
+  .cover svg { opacity:.23; width:65% }
+  h1 { max-width:100% }
+  .cover .kicker { font-size:10px; letter-spacing:1px }
+  .institute { font-size:12px }
+  #figure-1,.grid { grid-template-columns:1fr; gap:20px }
+  .caption { font-size:14px }
+  .links small { display:none }
+  th,td { padding:9px }
+  footer { flex-wrap:wrap }
+}
+@media print {
+  header,details,.links,dialog,.cover svg,footer { display:none }
+  :root,.cover { background:white; color:black }
+  .layout,.grid { display:block; width:100% }
+  .cover .kicker,.institute { color:black }
+  article,.cover { box-shadow:none; padding:8px; border:0 }
+  .scroll { overflow:visible; max-height:none }
+  table { font-size:8pt }
+  th,td { white-space:normal; padding:3px }
+  figure,tr,#figure-1 { break-inside:avoid }
+  thead th { position:static }
+}
+</style>
+</head>
+<body id="top">
+<header>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 40 40" fill="#087971" aria-hidden="true">
+        <path d="M5 10 20 20 22 4M20 20 35 12M20 20 13 35M20 20 33 31M20 20 4 25" stroke="#087971" stroke-width="2.5" fill="none"/>
+        <circle cx="20" cy="20" r="6"/><circle cx="5" cy="10" r="3.5"/><circle cx="22" cy="4" r="3"/>
+        <circle cx="35" cy="12" r="4" fill="#cb6a38"/><circle cx="13" cy="35" r="3.5"/>
+        <circle cx="33" cy="31" r="3"/><circle cx="4" cy="25" r="3"/>
+      </svg>
+      Astro-PC
+    </a>
+    <span class="subtitle">Paper report</span>
+    {% if report.partial %}
+    <span class="source partial">Partial report</span>
+    {% elif report.verified_tables is defined %}
+    <span class="source" title="{{ report.mode }}">Verified data sheet</span>
+    {% else %}
+    <span class="source">Local runs</span>
+    {% endif %}
+    <a class="manifest" href="reconstruction.json">Manifest ↗</a>
+  </div>
+</header>
+<div class="wrap layout">
+  <details open>
+    <summary>Contents</summary>
+    <nav aria-label="Figures and tables">
+    {% for item in items %}
+      {% if loop.changed(item.number.startswith('S')) %}
+      <h2>{{ 'Supplementary material' if item.number.startswith('S') else 'Main article' }}</h2>
+      {% endif %}
+      <a href="#{{ item.kind|lower }}-{{ item.number|lower }}"><span class="{{ item.kind|lower }}">{{ 'Fig.' if item.panels is defined else 'Tab.' }} {{ item.number }}</span>{{ item.title }}</a>
+    {% endfor %}
+    </nav>
+  </details>
+  <main>
+    <div class="cover">
+      <svg viewBox="0 0 380 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true" fill="none">
+        <g transform="translate(203 153)">
+          <g stroke="#86ddd3" opacity=".24">
+            <circle r="80"/><circle r="125" stroke-dasharray="2 5"/><circle r="164"/><circle r="214" stroke-dasharray="3 7"/>
+          </g>
+          <g id="branch" stroke="#74cbc2" stroke-linecap="round">
+            <path d="M0 0 Q38 -10 68 10 T146 -14 L215 -22 M68 10 101 49 156 59 M101 49 112 102" stroke-width="1.6"/>
+            <path d="M145 -14 160 -65 202 -86 M156 59 176 91 M68 10 86 -36 132 -62" opacity=".6"/>
+            <g fill="#0b414a" stroke-width="2">
+              <circle cx="68" cy="10" r="6"/><circle cx="101" cy="49" r="4"/>
+              <circle cx="146" cy="-14" r="5"/><circle cx="156" cy="59" r="3"/><circle cx="86" cy="-36" r="3"/>
+            </g>
+          </g>
+          {% for angle in [62, 121, 183, 238, 302] %}
+          <use href="#branch" transform="rotate({{ angle }}) scale({{ [0.83,1.15,0.93,1.08,0.78][loop.index0] }})"/>
+          {% endfor %}
+          <g fill="#f2ae77"><circle cx="101" cy="49" r="5"/><circle cx="68" cy="10" r="6" transform="rotate(183) scale(.93)"/>
+            <circle cx="146" cy="-14" r="5" transform="rotate(238) scale(1.08)"/></g>
+          <circle r="26" fill="#0a4850" stroke="#69c3ba"/><circle r="15" fill="#85d9cc"/><circle r="7" fill="#0b414a"/>
+        </g>
+      </svg>
+      {% set figures = items|selectattr("panels","defined")|list|length %}
+      {% set tables = items|length - figures %}
+      <p class="kicker">{{ figures }} figure{{ 's' if figures != 1 }} &nbsp; / &nbsp; {{ tables }} numerical table{{ 's' if tables != 1 }}</p>
+      <h1>Astrocyte-inspired control of plasticity in predictive coding</h1>
+      <p class="authors">António Jotta &nbsp;·&nbsp; Sérgio Pequito</p>
+      <p class="institute">Instituto Superior Técnico, Universidade de Lisboa</p>
+    </div>
+    {% if report.partial %}
+    <p class="notice"><strong>Partial report.</strong> Only available local results are shown. See the
+      <a href="reconstruction.json">manifest</a> for missing inputs and seed pairs.</p>
+    {% endif %}
+    {% macro files(panel) %}
+    <div class="links">
+      {% for file in panel.files %}
+      <a href="{{ file }}" {% if file.endswith('.csv') %}download{% endif %} aria-label="{{ panel.label }} · {{ file.rsplit('.',1)[1]|upper }}">{{ file.rsplit('.',1)[1]|upper }} {{ '↓' if file.endswith('.csv') else '↗' }}</a>
+      {% endfor %}
+    </div>
+    {% endmacro %}
+    {% for item in items %}
+    <article id="{{ item.kind|lower }}-{{ item.number|lower }}">
+      <div>
+        <div class="meta">
+          <span class="kicker {{ item.kind|lower }}">{{ item.kind }} {{ item.number }}</span>
+          {% if item.rows is defined %}
+          <div class="links"><small>{{ item.rows|length }} row{{ 's' if item.rows|length != 1 }}</small><a href="{{ item.csv }}" download>CSV ↓</a></div>
+          {% endif %}
+        </div>
+        <h2>{{ item.title }}</h2>
+        <p class="caption">{{ item.caption }}</p>
+        {% if item.panels is defined and item.number == '1' %}{{ files(item.panels[0]) }}{% endif %}
+      </div>
+      {% if item.panels is defined %}
+      <div class="panels{% if item.panels|length > 1 %} grid{% endif %}">
+        {% for panel in item.panels %}
+        <figure>
+          <a class="zoom" href="{{ panel.image }}"><img src="{{ panel.image }}" alt="{{ panel.label }}"></a>
+          {% if item.number != '1' %}
+          <figcaption>
+            {% if item.panels|length > 1 %}<strong>({{ 'abcd'[loop.index0] }}) &nbsp;{{ panel.label }}</strong>{% endif %}
+            {{ files(panel) }}
+          </figcaption>
+          {% endif %}
+        </figure>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="scroll" tabindex="0" role="region" aria-label="Table {{ item.number }}">
+        <table aria-label="{{ item.title }}">
+          {% set text_columns = ['model','metric','contrast','comparator','variant'] %}
+          <thead><tr>
+            {% for key, label in item.columns.items() %}
+            <th scope="col"{% if key in text_columns %} class="text"{% endif %}>{{ label }}</th>
+            {% endfor %}
+          </tr></thead>
+          <tbody>
+          {% for row in item.rows %}
+            <tr>
+            {% for key in item.columns %}
+              <td title="{{ row[key] }}"{% if key in text_columns %} class="text"{% endif %}>{{ row[key]|display }}</td>
+            {% endfor %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+    <footer>
+      <p>Numbering follows the manuscript. Tables show up to six significant digits. CSV files retain full precision.
+        <a href="reconstruction.json">Report manifest</a></p>
+      <a href="#top">Back to top ↑</a>
+    </footer>
+  </main>
+</div>
+<dialog aria-labelledby="title">
+  <form method="dialog" class="meta"><strong id="title"></strong><button>Close ×</button></form>
+  <img alt="">
+</dialog>
+<script>
+const menu = document.querySelector("details");
+const mobile = matchMedia("(max-width:980px)");
+function layout() { menu.open = !mobile.matches; }
+layout();
+mobile.addEventListener("change", layout);
+const links = [...menu.querySelectorAll("nav a")];
+const sections = links.map(link => document.querySelector(link.hash));
+menu.addEventListener("click", event => {
+  if (mobile.matches && event.target.closest("a")) menu.open = false;
+});
+function highlight() {
+  let index = 0;
+  sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= 135) index = i; });
+  if (window.innerHeight + scrollY >= document.body.scrollHeight - 1) index = sections.length - 1;
+  const next = links[index];
+  if (!next || next.hasAttribute("aria-current")) return;
+  menu.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  next.setAttribute("aria-current", "location");
+  if (!mobile.matches) {
+    const nav = next.parentElement;
+    const top = next.offsetTop - nav.scrollTop;
+    if (top < 0 || top + next.offsetHeight > nav.clientHeight) nav.scrollTop = next.offsetTop - nav.clientHeight / 2;
+  }
+}
+addEventListener("scroll", highlight, {passive:true});
+addEventListener("load", highlight);
+const viewer = document.querySelector("dialog");
+if (viewer.showModal) document.querySelectorAll(".zoom").forEach(link => {
+  link.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    viewer.querySelector("img").src = link.href;
+    viewer.querySelector("strong").textContent = link.querySelector("img").alt;
+    viewer.showModal();
+  });
+});
+viewer.addEventListener("click", event => { if (event.target === viewer) viewer.close(); });
+</script>
+</body>
+</html>

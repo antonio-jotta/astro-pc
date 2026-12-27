@@ -1,0 +1,2 @@
+# The published Python source manifest hashes LF-normalized files.
+testing/training/vendor/*.py text eol=lf

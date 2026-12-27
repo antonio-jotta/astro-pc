@@ -1,271 +1,209 @@
-# Astro-PC paper code
+<h1 align="center">Astro-PC</h1>
 
-This repository contains the code used for the experiments in the Astro-PC paper. Astro-PC is an astrocyte-inspired extension of predictive-coding learning in which slow layer-local controller states modulate locally computed predictive-coding plasticity.
+<p align="center">
+  <strong>Astrocyte-inspired control of plasticity in predictive coding</strong><br>
+  António Jotta &nbsp;·&nbsp; Sérgio Pequito<br>
+  <em>Instituto Superior Técnico, Universidade de Lisboa</em>
+</p>
 
-## 1. Setup
+<p align="center">
+  Manuscript submitted to <em>Frontiers in Control Engineering</em>
+</p>
 
-Create the environment:
+<p align="center">
+  <a href="#reproduce-the-paper">Reproduce&nbsp;the&nbsp;paper</a> &nbsp;·&nbsp;
+  <a href="#installation">Installation</a> &nbsp;·&nbsp;
+  <a href="#quick-start">XOR&nbsp;example</a> &nbsp;·&nbsp;
+  <a href="#experiments">Experiments</a> &nbsp;·&nbsp;
+  <a href="docs/experiments.md#paper-map">Tables&nbsp;&amp;&nbsp;figures</a> &nbsp;·&nbsp;
+  <a href="#citation">Citation</a>
+</p>
+
+This repository contains the training code, protocols and analysis for the
+manuscript and its supplement. Astro-PC is also the subject of António Jotta’s
+[MSc thesis](#citation) in Electrical and Computer Engineering.
+
+## Reproduce the paper
+
+After [installation](#installation), run **one command** from the repository
+root. Choose the source of your measurements below. Both options generate an
+offline HTML report in manuscript order. Open it in your browser and keep
+the report folder together so the image, PDF and CSV links work.
+
+### Use the supplementary data (CPU)
+
+To verify the reported results, save the [Supplementary Data Sheet 1](docs/experiments.md#frontiers-supplementary-data-sheet-1)
+ZIP from the Frontiers article in the repository root.
+
+```bash
+python -m astropc report paper --measurements Supplementary_Data_Sheet_1_Astro-PC.zip
+```
+
+**Open `results/report/index.html`.** The command verifies the measurements,
+recomputes and checks all 16 numerical tables, and rebuilds the eight figures.
+It runs offline without training or downloading MNIST. If you already extracted
+the ZIP, pass the path to `Astro-PC-data` after `--measurements` instead.
+
+### Train from scratch (CUDA)
+
+Use Linux or WSL with a CUDA-capable GPU and a fresh output directory.
+No supplementary files are required. The first run downloads and verifies
+MNIST if it is missing.
+
+```bash
+python -m astropc run paper
+```
+
+**Open `results/experiments/report/index.html`.** The command runs the full
+study in dependency order and builds the report from your measurements.
+The 175 full-data MNIST switching runs in Supplementary Data Sheet 1 use
+the same [separate training and test noise seeds](docs/experiments.md#switching-and-paired-statistics)
+as the training command.
+
+## Installation
+
+From the repository root, set up only the Python 3.10 environment you need.
+
+### CPU
+
+Use this environment on Linux or Windows for the supplementary data or the
+[XOR example](#quick-start).
 
 ```bash
 conda env create -f environment.yml
-conda activate astro-pc
+conda activate astro-pc-cpu
+python -m pip check
 ```
 
-If you use an existing environment, make sure it includes PyTorch, torchvision, NumPy, pandas, matplotlib, and scikit-learn.
+Alternatively, in a fresh Python 3.10 virtual environment run
+`python -m pip install -r requirements.txt` and `python -m pip check`.
 
-MNIST is downloaded automatically into `./data` by torchvision when needed.
+### CUDA
 
-## 2. Repository contents
-
-Core files:
-
-```text
-config.py                    Global experiment configuration
-controller_configs.py        Predictive-coding and astro-controller dataclasses
-data.py                      MNIST, noisy XOR, and tabular data loaders
-engine.py                    Epoch-level training and evaluation loops
-train.py                     Single-run training entry point
-pc.py                        Predictive-coding training step and Astro-PC update logic
-astro_leakage.py             Gain leakage and leakage-baseline logic
-astro_phagocytosis.py        Phagocytosis-like pruning mechanism
-checkpointing.py             Checkpointing and resume utilities
-metrics.py                   Metric saving/loading helpers
-plots.py                     Basic training plots
-full_model_diagnostics.py    Internal controller, plasticity, leakage, and pruning diagnostics
-experiment_utils.py          Run naming and numerical-failure helpers
-early_stopping.py            Optional early stopping
-```
-
-Paper experiment scripts:
-
-```text
-exp_static_corruptions.py    Static clean/corrupted MNIST evaluation
-exp_fgsm.py                  FGSM adversarial evaluation
-exp_context_switching.py     Multi-context corrupted-MNIST switching experiment
-compute_paired_stats.py      Paired seed-level statistical summary
-```
-
-Optional utility:
-
-```text
-make_corrupted_mnist.py      Optional utility for writing corrupted MNIST datasets to disk (after having MNIST in the data folder)
-```
-
-## 3. Experiments
-
-All commands below assume they are run from the repository root. Generated outputs are written to `results/` unless otherwise stated.
-
-### 3.1 Static clean and corrupted MNIST
-
-This experiment trains each model on clean MNIST and evaluates the final checkpoints on clean and corrupted MNIST test sets. The corruptions are applied deterministically at evaluation time inside the script, so pre-generating corrupted MNIST files is not required.
+Check the [GPU setup guide](docs/experiments.md#environments-and-data) first,
+especially for Blackwell GPUs. For Linux or WSL with a GPU compatible with
+the supplied CUDA 12.4 build, run
 
 ```bash
-python exp_static_corruptions.py \
-  --out_dir results/mnist_static_corrupted_5seed_v1 \
-  --seeds 0,1,2,3,4 \
-  --gaussian_std 0.275 \
-  --motion_kernel 11 \
-  --pixel_size 5 \
-  --brightness_delta 0.25 \
-  --batch_size 64
+conda env create -f reproduction/experiments/environment.yml
+conda activate astro-pc-cu124
+python -m pip check
 ```
 
-The primary comparison is:
+**Optional acceleration.** The launcher uses the reference MNIST worker
+unless it finds a matching [validation receipt](reproduction/experiments/README.md#validation).
+Run `python -m astropc validate` to check the optimized worker after changing
+the hardware, environment or source files.
 
-```text
-Predictive coding        Plain predictive coding baseline with K=0 and no astrocyte controller
-Passive Astro-PC null    Slow-gain null model without residual-sensitive astrocyte-state feedback
-Astro-PC                 Complete active Astro-PC configuration
-```
+## Quick start
 
-The static corrupted-MNIST experiment also includes the additive component-ablation ladder:
-
-```text
-Predictive coding        Baseline PC learner with no memory or astrocyte controller
-PC + memory              PC with the finite power-law plasticity trace
-Astro gain only          PC + memory with residual-sensitive astrocyte-state gain modulation
-+ state coupling         Adds local coupling between astrocyte-like controller states
-+ leakage                Adds spatial leakage of the effective plasticity gains
-Astro-PC                 Adds phagocytosis-like pruning to the complete active configuration
-```
-
-The corresponding run-directory names are:
-
-```text
-pc_K0
-pc_memory_K2
-astro_gain_only
-astro_gain_state_coupling
-astro_gain_state_coupling_leakage
-full_astro_pc
-passive_astro_pc
-```
-
-The passive Astro-PC null is included as an auxiliary comparison, but it is not part of the additive ladder.
-
-Expected outputs include:
-
-```text
-results/mnist_static_corrupted_5seed_v1/corrupted_mnist_raw_results.csv
-results/mnist_static_corrupted_5seed_v1/corrupted_mnist_summary_long.csv
-results/mnist_static_corrupted_5seed_v1/corrupted_mnist_accuracy_table.csv
-results/mnist_static_corrupted_5seed_v1/corrupted_mnist_accuracy_table.tex
-```
-
-The trained checkpoints are saved under:
-
-```text
-results/mnist_static_corrupted_5seed_v1/runs/
-```
-
-These checkpoints are reused by the FGSM evaluation.
-
-To run only a subset of variants, use `--variants`. For example:
+This optional 50-epoch XOR example saves numerical records
+and draws Figures 4–5 in `results/experiments/xor/`.
 
 ```bash
-python exp_static_corruptions.py \
-  --out_dir results/mnist_static_corrupted_5seed_v1 \
-  --seeds 0,1,2,3,4 \
-  --variants pc_memory_K2,astro_gain_only \
-  --gaussian_std 0.275 \
-  --motion_kernel 11 \
-  --pixel_size 5 \
-  --brightness_delta 0.25 \
-  --batch_size 64
+python -m astropc run xor --seed 0
 ```
 
-### 3.2 FGSM adversarial evaluation
-
-Run this after the static MNIST models have been trained. It evaluates the final checkpoints under FGSM perturbations without adversarial training.
+Rebuild all eight panels from the same run without training.
 
 ```bash
-python exp_fgsm.py \
-  --trained_dir results/mnist_static_corrupted_5seed_v1 \
-  --out_dir results/mnist_static_corrupted_5seed_v1/fgsm_eval \
-  --seeds 0,1,2,3,4 \
-  --epsilons 0,0.01,0.02,0.03,0.04,0.05 \
-  --batch_size 64
+python -m astropc report xor
 ```
 
-The FGSM script evaluates the same model variants trained by `exp_static_corruptions.py`, including the component-ablation ladder and the passive Astro-PC null.
+<p align="center">
+  <img src="docs/xor_train_test_accuracy.jpg" width="416" alt="Noisy XOR training and test accuracy rise towards 97%.">
+  <img src="docs/effective_gain_trajectories.jpg" width="348" alt="Effective gain above one peaks early in all four layers and gradually approaches zero.">
+</p>
 
-Expected outputs include:
+<p align="center">
+  <em>Figure 4 (a, d) · Noisy XOR, training seed 0 and test seed 1.</em>
+</p>
 
-```text
-results/mnist_static_corrupted_5seed_v1/fgsm_eval/fgsm_mnist_raw_results.csv
-results/mnist_static_corrupted_5seed_v1/fgsm_eval/fgsm_mnist_summary_long.csv
-results/mnist_static_corrupted_5seed_v1/fgsm_eval/fgsm_mnist_accuracy_table.csv
-results/mnist_static_corrupted_5seed_v1/fgsm_eval/fgsm_mnist_accuracy_table.tex
-```
+## Experiments
 
-The paper reports adversarial cross-entropy loss as the main FGSM metric because FGSM perturbs inputs in the direction that increases the loss.
+The [experiment guide](docs/experiments.md#paper-map) maps each table and
+figure to commands, seeds, dependencies and outputs. Use `python -m astropc list`
+for the catalogue.
 
-### 3.3 Multi-context corrupted-MNIST switching
+- Preview the study without training or writing files with
+  `python -m astropc run paper --plan`.
+- Check progress with `python -m astropc status paper`.
+  Only one launcher can train in a given study directory at a time.
 
-This experiment trains the same model sequentially across corrupted MNIST regimes while preserving model parameters and method-specific state variables between blocks.
+### Where results go
+
+The commands create these directories as needed. Git ignores `results/`
+and the source ZIP excludes it.
+
+| Directory | Contents |
+|---|---|
+| `results/report/` | Tables, figures and `index.html` rebuilt from the supplementary data |
+| `results/experiments/` | Local runs grouped by experiment, with the study report in `report/` |
+| `results/validation/` | Local checks of the optimized MNIST implementation |
+
+For a separate study, use `run paper --output DIR`. Its report goes to
+`DIR/report/index.html`. With `report paper --output DIR`, the report goes
+directly to `DIR/index.html`.
+
+### Rebuild a report from existing runs
+
+If you already have local measurements in `results/experiments`, regenerate the
+report without training. This step is optional because `run paper` builds the
+report automatically.
 
 ```bash
-python exp_context_switching.py \
-  --out_dir results/mnist_corruption_multi_context_5seeds \
-  --context_task corruption \
-  --context_sequence clean,gaussian_noise,motion_blur,pixelation,brightness \
-  --gaussian_std 0.275 \
-  --motion_kernel 11 \
-  --pixel_size 5 \
-  --seeds 0,1,2,3,4 \
-  --block_epochs 2 \
-  --cycles 3 \
-  --batch_size 64
+python -m astropc report paper --input results/experiments
 ```
 
-This experiment uses the same primary comparison and component-ablation ladder described in Section 3.1. The passive Astro-PC null is again included as an auxiliary comparison rather than as part of the additive ladder.
+The [local report](docs/experiments.md#reports) marks incomplete studies as
+partial. See `reconstruction.json` for missing inputs. Choose a fresh
+`--output` directory when changing the source of a report.
 
-The `--variants` argument can also be used here to split long ablation runs across terminals. For example:
+### MNIST switching
+
+MNIST switching uses state coupling **0.5** wherever enabled. Seven
+configurations at 60,000 images and three at 512 images each use 25 seeds.
+The design yields 250 runs and 18,750 evaluations. See the [experiment
+guide](docs/experiments.md#switching-and-paired-statistics) for test families
+and the five-seed controls.
+
+For the 60,000-image panel alone, use the following command in a fresh
+directory. The default runs the three main methods (75 runs). `--variants all`
+adds the four ablations for all 175 runs.
 
 ```bash
-python exp_context_switching.py \
-  --out_dir results/mnist_corruption_multi_context_5seeds \
-  --variants pc_memory_K2,astro_gain_only \
-  --seeds 0,1,2,3,4
+python -m astropc run mnist-switching --seeds 0-24 --variants all --output results/switching
 ```
 
-Expected outputs include:
+The [switching instructions](docs/experiments.md#run-the-switching-panels)
+cover the reduced panel, separate queues and the protocol and checksum
+required for local CSV exports.
 
-```text
-results/mnist_corruption_multi_context_5seeds/context_eval_metrics.csv
-results/mnist_corruption_multi_context_5seeds/context_switching_summary.csv
-results/mnist_corruption_multi_context_5seeds/context_switching_summary_per_seed.csv
-results/mnist_corruption_multi_context_5seeds/final_context_accuracy_table.csv
-results/mnist_corruption_multi_context_5seeds/forgetting_summary.csv
-```
+## Explore the code
 
-### 3.4 Paired seed-level statistical summary
+Run `python -m astropc --help` from the directory containing this README.
+The [astropc](astropc/) package provides the commands, learning rules and
+analysis. [reproduction](reproduction/) contains the experiment scripts
+and the reference implementation used by those commands.
 
-After running the static corrupted-MNIST experiment, the FGSM evaluation, and the multi-context switching experiment, compute the paired seed-level statistics reported in the paper with:
+[Learning rules](astropc/core/) · [Experiment launchers](astropc/runners.py) ·
+[Analysis](astropc/analysis/) · [Source map](docs/architecture.md) ·
+[Regression tests](docs/architecture.md#software-tests)
 
-```bash
-python compute_paired_stats.py \
-  --corrupted_csv results/mnist_static_corrupted_5seed_v1/corrupted_mnist_raw_results.csv \
-  --fgsm_csv results/mnist_static_corrupted_5seed_v1/fgsm_eval/fgsm_mnist_raw_results.csv \
-  --context_eval_csv results/mnist_corruption_multi_context_5seeds/context_eval_metrics.csv \
-  --fgsm_eps_subset 0.01,0.02,0.03,0.04,0.05 \
-  --fgsm_eps_point 0.05 \
-  --out_dir results/paired_stats
-```
+## Citation
 
-### 3.5 Astro-PC internal diagnostics on noisy XOR
+**Paper**<br>
+António Jotta and Sérgio Pequito. *Astrocyte-inspired control of plasticity in predictive coding.*
 
-Noisy XOR is used as a low-dimensional diagnostic task for inspecting internal controller dynamics. To reproduce this run, edit `config.py` and set:
+**MSc thesis**<br>
+António Jotta. *Astrocyte-inspired decentralized control for credit assignment
+in artificial neural systems*. Instituto Superior Técnico, Universidade de Lisboa.
+Supervised by Sérgio Pequito.
 
-```python
-dataset = "xor"
-method = "pc"
-astro_controller_enabled = True
-astro_controller_leak_enabled = True
-phago_enabled = True
-```
+For the software, use [CITATION.cff](CITATION.cff) and include the release tag
+or commit you used.
 
-Then run:
+## License
 
-```bash
-python train.py
-```
-
-The run is saved under `plots/` using the automatically generated run name. Internal diagnostic plots are written to the run's `diagnostics/` directory.
-
-Useful diagnostic plots include:
-
-```text
-astro_state_trajectories.pdf
-effective_gain_trajectories.pdf
-memory_drive_rms_trajectories.pdf
-received_leakage_trajectories.pdf
-mean_pruning_pressure_trajectories.pdf
-hard_pruning_events_per_epoch.pdf
-```
-
-After running the XOR diagnostics, change `dataset` back to `"mnist"` in `config.py` before reproducing MNIST experiments.
-
-## 4. Reproducibility notes
-
-Unless otherwise stated, experiments use:
-
-```text
-Batch size: 64
-MNIST normalization: mean 0.1307, std 0.3081
-FGSM epsilon: raw pixel units in [0,1]
-Static corruptions:
-  Gaussian noise std: 0.275
-  Motion blur kernel: 11
-  Brightness offset: 0.25
-  Pixelation size: 5 x 5
-Main seed set: 0,1,2,3,4
-```
-
-The reported Astro-PC configuration is defined in `config.py`.
-
-## 5. Output locations
-
-The main experiment scripts write outputs to `results/`. The single-run entry point `train.py` writes outputs to `plots/` by default.
-
-Large generated files, model checkpoints, and downloaded datasets are not included in the repository because they can be regenerated with the commands above.
+[MIT](LICENSE). The [reference implementation](reproduction/experiments/testing/training/vendor/LICENSE)
+retains its own license. Dataset and dependency licenses are separate.

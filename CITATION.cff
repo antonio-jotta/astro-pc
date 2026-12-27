@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: >-
+  If you use Astro-PC in your research, please cite this software and the
+  accompanying manuscript. Include the release tag or commit you used.
+type: software
+title: "Astro-PC: Astrocyte-inspired control of plasticity in predictive coding"
+authors:
+  - family-names: Jotta
+    given-names: António
+  - family-names: Pequito
+    given-names: Sérgio
+repository-code: "https://github.com/antonio-jotta/astro-pc"
+license: MIT
+abstract: >-
+  Astro-PC studies how slow, astrocyte-inspired control of local weight
+  updates affects predictive coding. The software runs XOR and MNIST
+  experiments and rebuilds the paper's tables and figures from local runs
+  or the separate Supplementary Data Sheet 1.
+keywords:
+  - predictive coding
+  - astrocytes
+  - synaptic plasticity
+  - neural networks
+  - reproducible research

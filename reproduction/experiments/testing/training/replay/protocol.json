@@ -1,0 +1,63 @@
+{
+  "pc_source_commit": "2db791ef85a985e269cbfbf83d62fe3625ec1e48",
+  "torch": "2.6.0+cpu",
+  "numpy": "2.3.5",
+  "subset_seed": 20260711,
+  "inputs_md5": {
+    "train-images-idx3-ubyte.gz": "f68b3c2dcbeaaa9fbdd348bbdeb94873",
+    "train-labels-idx1-ubyte.gz": "d53e105ee54ea40749a09fcbcd1e9432",
+    "t10k-images-idx3-ubyte.gz": "9fb629c4189551a2d022fa330f9573f3",
+    "t10k-labels-idx1-ubyte.gz": "ec29112dd5afa0611ce80d1b7f02629c"
+  },
+  "hidden_widths": [
+    256,
+    256,
+    256,
+    128
+  ],
+  "inference_steps": 50,
+  "batch_size": 64,
+  "threads": 1,
+  "device": "cpu",
+  "protocol": "Paired MNIST recipient and external-donor replay",
+  "recipient_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "donor_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+  ],
+  "budgets": {
+    "short": {
+      "per_class": 200,
+      "epochs": 3,
+      "indices_sha256": "d5a0962400f586d87b8f4f45344fc6a4deae83465918e5870b2faf3d6b17a1ec"
+    },
+    "full": {
+      "per_class": 0,
+      "epochs": 1,
+      "indices_sha256": "fe4e39bbf5e7508e2743343e541d967d3a36c5d8560d34e7e1d41073ece735ba"
+    }
+  },
+  "primary_estimand": "live minus independent-donor gain-and-deletion replay, frozen final training CE",
+  "primary_inference": "paired two-sided exact sign test, Holm across budgets; pointwise paired t intervals",
+  "secondary_interventions": [
+    "donor gains with recipient deletions",
+    "constant mean gain with recipient deletions",
+    "K=0 with recipient gains and deletions"
+  ],
+  "secondary_endpoints": [
+    "test CE",
+    "train and test accuracy",
+    "full budget: per-model white-box FGSM at raw-pixel epsilon 0.05"
+  ],
+  "identity": "same-seed K=2 gain-and-mask replay compared to original online path at every recorded epoch",
+  "schedule_convention": "float32 per-update gains before parameter update; zero-based layer and flattened deletion coordinate applied immediately after specified one-based update"
+}
