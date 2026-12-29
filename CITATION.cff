@@ -3,7 +3,7 @@ message: >-
   If you use Astro-PC in your research, please cite this software and the
   accompanying manuscript. Include the release tag or commit you used.
 type: software
-version: "2.1"
+version: "2.2"
 date-released: 2026-12-29
 title: "Astro-PC: Astrocyte-inspired control of plasticity in predictive coding"
 authors:

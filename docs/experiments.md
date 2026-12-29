@@ -142,8 +142,12 @@ Individual sections go to `results/report/sections/NAME/`. Choose a fresh
 `--output` directory if you switch between the ZIP and the extracted folder.
 
 The reader verifies the `astro-pc-supplement` manifest and checks schema version 1.
-Data edition 2.5.1 contains 116 files including the guide, manifest and index. Its
-SHA-256 is `e084c49deac5b8a1608c01c13eba27c10fdb0d30133cc889073078877ad83157`.
+Data edition 2.5.2 contains 116 files including the guide, manifest and index. Its
+SHA-256 is `8509b6a23f30075bcb2e46980094a53d3db613386790d01b8c5c9241e848c7d2`.
+The replay entries in `manifest.csv` point to Table 6, Section 5.4.2
+of the article (Table 5 in the archive). All 113 data files are identical
+to those in edition 2.5.1. Use Astro-PC v2.1 for that earlier archive.
+
 Keep the extracted directory intact. The reader verifies each indexed file,
 including all 570,740 CSV data rows and 20 replay schedules. A failed
 verification stops the report before it publishes any derived files.

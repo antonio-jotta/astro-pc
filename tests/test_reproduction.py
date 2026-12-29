@@ -122,6 +122,19 @@ class ReproductionTests(unittest.TestCase):
     def test_distributed_sources(self):
         paper.verify_code()
 
+    @unittest.skipUnless(os.getenv("ASTROPC_SHEET"), "Set ASTROPC_SHEET to check the replay index")
+    def test_sheet_replay_references(self):
+        sheet = Path(os.environ["ASTROPC_SHEET"])
+        if sheet.is_file():
+            with ZipFile(sheet) as archive:
+                index = archive.read(f"{measurements.ROOT_NAME}/manifest.csv").decode("utf-8-sig")
+        else:
+            index = (sheet / "manifest.csv").read_text(encoding="utf-8-sig")
+        entries = [row["paper"] for row in csv.DictReader(StringIO(index))
+                   if row["file"].startswith("mnist/replay/") and not row["file"].endswith(".npz")]
+        self.assertEqual(len(entries), 11)
+        self.assertEqual(set(entries), {"Table 5 (article Table 6, section 5.4.2)"})
+
     @unittest.skipUnless(os.getenv("ASTROPC_SHEET"), "Set ASTROPC_SHEET to test Supplementary Data Sheet 1")
     def test_reconstruct_paper_without_mnist_or_training(self):
         with TemporaryDirectory() as tmp, patch.object(cli, "prepare_mnist", side_effect=AssertionError):

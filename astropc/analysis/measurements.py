@@ -12,11 +12,11 @@ from zipfile import ZipFile
 
 from reproduction.experiments.records import digest
 
-VERSION = "2.5.1"
+VERSION = "2.5.2"
 ROOT_NAME = "Astro-PC-data"
-ZIP_BYTES = 13_596_214
-ZIP_SHA256 = "e084c49deac5b8a1608c01c13eba27c10fdb0d30133cc889073078877ad83157"
-MANIFEST_SHA256 = "959629f5680b17e52e63d3a54fd80c7676d1562ae84a4aa57d98d0913055e65c"
+ZIP_BYTES = 13_596_247
+ZIP_SHA256 = "8509b6a23f30075bcb2e46980094a53d3db613386790d01b8c5c9241e848c7d2"
+MANIFEST_SHA256 = "ea0eb6a02ad093c1cc37b16c643320cdd72d56c716591af26813c10a0f82172e"
 HEADERS = {"manifest.json", "manifest.csv", "README.md"}
 
 

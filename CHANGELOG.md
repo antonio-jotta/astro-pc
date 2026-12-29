@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v2.2 — 2026-12-29
+
+### Reproduction
+
+- Correct the 11 replay references in Supplementary Data Sheet 1 to
+  Table 6, Section 5.4.2 of the article (Table 5 in the archive).
+- Verify the updated guide and index in data edition 2.5.2. The 113 data
+  files and all results are unchanged from edition 2.5.1.
+- Retain the Windows CPU rounding checks introduced in v2.1 for all 25
+  MNIST depth seeds. Training still requires the reference initialization.
+
 ## v2.1 — 2026-12-29
 
 ### Reproduction

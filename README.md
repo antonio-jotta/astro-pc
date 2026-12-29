@@ -35,9 +35,10 @@ the report folder together so the image, PDF and CSV links work.
 To verify the reported results, save the [Supplementary Data Sheet 1](docs/experiments.md#frontiers-supplementary-data-sheet-1)
 ZIP from the Frontiers article in the repository root. The repository already
 includes the [measurements from Sheet 2](reproduction/paper/step_size_control/README.md)
-for the MNIST learning-rate study. Use Sheet 1 data edition 2.5.1 for
+for the MNIST learning-rate study. Use Sheet 1 data edition 2.5.2 for
 [Figure S1](docs/experiments.md#xor), which uses the same state coupling
-(0.5) as the main XOR diagnostic. Earlier Sheet 1 archives use 0.1 for S1.
+(0.5) as the main XOR diagnostic. The index now locates the replay controls in
+[Table 6, Section 5.4.2](docs/experiments.md#frontiers-supplementary-data-sheet-1).
 
 ```bash
 python -m astropc report paper --measurements Supplementary_Data_Sheet_1_Astro-PC.zip
