@@ -658,16 +658,58 @@ class DivergenceTests(unittest.TestCase):
 
 @unittest.skipUnless(find_spec("torch"), "CPU replay requires PyTorch")
 class CpuReplayTests(StudyCase):
+    def _check_split_rounding(self, job):
+        """Check native two-round FP32 draws and the published one-round values independently."""
+        import torch
+
+        rng = torch.Generator().manual_seed(job.seed)
+        native, canonical = sha256(), sha256()
+        dims = (784, *job.hidden, 10)
+        for inputs, outputs in zip(dims, dims[1:]):
+            bound = 1 / math.sqrt(inputs)
+            for shape in ((outputs, inputs), (outputs,)):
+                u = torch.rand(shape, generator=rng, dtype=torch.float32)
+                native.update((u * (2 * bound) - bound).numpy().tobytes())
+                canonical.update(((2 * u - 1) * bound).numpy().tobytes())
+        self.assertEqual(canonical.hexdigest(), depth.REFERENCE[job.seed][0])
+        self.assertNotEqual(native.digest(), canonical.digest())
+
+        # Observe the real validation call. Production must still refuse a
+        # non-reference initialization, even if only its rounding differs.
+        with patch.object(depth, "check_trajectory", wraps=depth.check_trajectory) as check:
+            with self.assertRaisesRegex(ValueError, "initialization differs from static50"):
+                trainer.replay(job)
+        check.assert_called_once()
+        actual, initial, orders = check.call_args.args
+        self.assertEqual(actual, job)
+        self.assertEqual(initial, native.hexdigest())
+        self.assertEqual(check.call_args.kwargs, {"complete": True})
+        depth.check_trajectory(job, canonical.hexdigest(), orders, complete=True)
+        return orders
+
     def test_all_reference_orders_and_initializations_without_training(self):
         import torch
 
         before = torch.get_rng_state()
         self.assertEqual(set(depth.REFERENCE), set(range(25)))
+        # Some Windows CPU builds round the multiply before the addition in
+        # uniform_(). Probe the kernel without advancing the global RNG.
+        bound = 1 / math.sqrt(784)
+        u = torch.rand(64, generator=torch.Generator().manual_seed(0))
+        probe = torch.empty_like(u).uniform_(-bound, bound, generator=torch.Generator().manual_seed(0))
+        split = torch.equal(probe, u * (2 * bound) - bound)
+        if not split:
+            self.assertTrue(torch.equal(probe, (2 * u - 1) * bound))
         for seed in depth.SEEDS:
-            result = trainer.replay(depth.Run(4, seed, "pc_K0"))
-            self.assertEqual(len(result.orders), 50)
-            self.assertEqual((result.initial, sha256("".join(result.orders).encode()).hexdigest()),
-                             depth.REFERENCE[seed])
+            job = depth.Run(4, seed, "pc_K0")
+            if split:
+                orders = self._check_split_rounding(job)
+            else:
+                result = trainer.replay(job)
+                self.assertEqual(result.initial, depth.REFERENCE[seed][0])
+                orders = result.orders
+            self.assertEqual(len(orders), 50)
+            self.assertEqual(sha256("".join(orders).encode()).hexdigest(), depth.REFERENCE[seed][1])
         self.assertTrue(torch.equal(torch.get_rng_state(), before))
 
     @unittest.skipUnless(all(find_spec(p) for p in ("torchvision", "pandas", "sklearn", "matplotlib")),

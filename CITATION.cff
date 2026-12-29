@@ -3,6 +3,8 @@ message: >-
   If you use Astro-PC in your research, please cite this software and the
   accompanying manuscript. Include the release tag or commit you used.
 type: software
+version: "2.1"
+date-released: 2026-12-29
 title: "Astro-PC: Astrocyte-inspired control of plasticity in predictive coding"
 authors:
   - family-names: Jotta
@@ -15,7 +17,8 @@ abstract: >-
   Astro-PC studies how slow, astrocyte-inspired control of local weight
   updates affects predictive coding. The software runs XOR and MNIST
   experiments and rebuilds the paper's tables and figures from local runs
-  or the separate Supplementary Data Sheet 1.
+  or from Frontiers Supplementary Data Sheet 1 and the bundled measurements
+  from Supplementary Data Sheet 2.
 keywords:
   - predictive coding
   - astrocytes

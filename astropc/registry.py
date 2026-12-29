@@ -122,7 +122,7 @@ def load_registry() -> dict[str, Experiment]:
         outputs="metrics.csv and protocol.json per budget and seed, plus weights/ for clean60000")
     paper = (
         "xor", "xor-smoothing", "xor-calibration", "xor-sweep", "xor-distractors",
-        "clean2000", "clean60000", *CONTROLS, "mnist-replay",
+        "clean2000", "clean60000", "mnist-step-size", *CONTROLS, "mnist-replay",
         "mnist-static", "mnist-fgsm", "frozen50", "mnist-switching", "mnist-switching-small",
         "mnist-ablations", "mnist-passive", "depth",
     )

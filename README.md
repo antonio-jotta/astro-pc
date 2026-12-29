@@ -33,14 +33,18 @@ the report folder together so the image, PDF and CSV links work.
 ### Use the supplementary data (CPU)
 
 To verify the reported results, save the [Supplementary Data Sheet 1](docs/experiments.md#frontiers-supplementary-data-sheet-1)
-ZIP from the Frontiers article in the repository root.
+ZIP from the Frontiers article in the repository root. The repository already
+includes the [measurements from Sheet 2](reproduction/paper/step_size_control/README.md)
+for the MNIST learning-rate study. Use Sheet 1 data edition 2.5.1 for
+[Figure S1](docs/experiments.md#xor), which uses the same state coupling
+(0.5) as the main XOR diagnostic. Earlier Sheet 1 archives use 0.1 for S1.
 
 ```bash
 python -m astropc report paper --measurements Supplementary_Data_Sheet_1_Astro-PC.zip
 ```
 
 **Open `results/report/index.html`.** The command verifies the measurements,
-recomputes and checks all 16 numerical tables, and rebuilds the eight figures.
+recomputes and checks all 18 numerical tables, and rebuilds the eight figures.
 It runs offline without training or downloading MNIST. If you already extracted
 the ZIP, pass the path to `Astro-PC-data` after `--measurements` instead.
 
@@ -56,6 +60,8 @@ python -m astropc run paper
 
 **Open `results/experiments/report/index.html`.** The command runs the full
 study in dependency order and builds the report from your measurements.
+It includes the [MNIST learning-rate study](#mnist-learning-rate-study)
+for Tables 5 and S10.
 The 175 full-data MNIST switching runs in Supplementary Data Sheet 1 use
 the same [separate training and test noise seeds](docs/experiments.md#switching-and-paired-statistics)
 as the training command.
@@ -156,8 +162,27 @@ python -m astropc report paper --input results/experiments
 ```
 
 The [local report](docs/experiments.md#reports) marks incomplete studies as
-partial. See `reconstruction.json` for missing inputs. Choose a fresh
-`--output` directory when changing the source of a report.
+partial and lists missing inputs in `reconstruction.json`. To add Tables 5
+and S10 to an older study, follow the [learning-rate instructions](docs/experiments.md#mnist-learning-rate-study).
+Choose a fresh `--output` directory when changing the source of a report.
+
+### MNIST learning-rate study
+
+To reproduce Tables 5 and S10 alone on CPU, choose one of the following
+commands. The first uses the bundled measurements. The second selects a
+constant rate for PC on validation images, then trains eight configurations
+from scratch with 25 paired seeds.
+
+```bash
+python -m astropc report mnist-step-size
+python -m astropc run mnist-step-size --workers 8
+```
+
+Look for `table5.csv` and `table_s10.csv` in
+`results/report/sections/mnist-step-size/` after the first command or
+`results/experiments/mnist-step-size/` after the second. The
+[experiment guide](docs/experiments.md#mnist-learning-rate-study) covers
+the selection rule, the eight configurations and local reports.
 
 ### MNIST switching
 

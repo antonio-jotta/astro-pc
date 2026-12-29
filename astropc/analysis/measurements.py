@@ -12,10 +12,11 @@ from zipfile import ZipFile
 
 from reproduction.experiments.records import digest
 
-VERSION = "2.5"
+VERSION = "2.5.1"
 ROOT_NAME = "Astro-PC-data"
-ZIP_SHA256 = "c1821f89ecde705e105acd9ab58b98b71940b1ebd89ba1c78d2495c4bc538834"
-MANIFEST_SHA256 = "e30caf099c4e1d55b2bfdc4250b20cac01f8c846d8f8992ccb361cd23c69e9df"
+ZIP_BYTES = 13_596_214
+ZIP_SHA256 = "e084c49deac5b8a1608c01c13eba27c10fdb0d30133cc889073078877ad83157"
+MANIFEST_SHA256 = "959629f5680b17e52e63d3a54fd80c7676d1562ae84a4aa57d98d0913055e65c"
 HEADERS = {"manifest.json", "manifest.csv", "README.md"}
 
 
@@ -126,7 +127,7 @@ def inputs(source: Path):
                        or stat.S_ISLNK(entry.external_attr >> 16) for entry in entries):
                     raise ValueError("Invalid ZIP root or member. Expected Astro-PC-data/")
                 names = _names(entry.filename[len(prefix):] for entry in entries)
-                if len(names) != 116 or source.stat().st_size != 13526342 or digest(source) != ZIP_SHA256:
+                if len(names) != 116 or source.stat().st_size != ZIP_BYTES or digest(source) != ZIP_SHA256:
                     raise ValueError("Supplement ZIP size or checksum mismatch")
                 meta = _verify(names, lambda name: bundle.read(prefix + name), folder)
         else:

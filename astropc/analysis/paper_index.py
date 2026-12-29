@@ -131,20 +131,24 @@ def contents(folder: Path) -> list[dict]:
     paired = "comparator n mean_comparator mean_astro delta lo hi"
     table("4", "Clean MNIST", "Frozen checkpoints. Accuracy is in percent and cross-entropy in nats per image.",
           "stage metric " + paired)
-    table("5", "Open-loop controls", "Live minus replayed training cross-entropy, in nats per image before rescaling.",
+    table("5", "Learning rate and component contributions",
+          "Clean MNIST after 96 updates. Means over 25 paired seeds. PC alone selected the second rate "
+          "on a disjoint validation set. Training cross-entropy is in nats per image.",
+          "model arm rate n_seeds test_accuracy_pct train_ce")
+    table("6", "Open-loop controls", "Live minus replayed training cross-entropy, in nats per image before rescaling.",
           "budget contrast n_pairs mean_difference ci95_low ci95_high")
-    table("6", "Image corruptions", "Clean and corrupted MNIST accuracy at epoch 50. Differences are in percentage points.",
+    table("7", "Image corruptions", "Clean and corrupted MNIST accuracy at epoch 50. Differences are in percentage points.",
           "metric " + paired)
-    table("7", "FGSM cross-entropy", "Test cross-entropy in nats per image at epoch 50, by perturbation budget.",
+    table("8", "FGSM cross-entropy", "Test cross-entropy in nats per image at epoch 50, by perturbation budget.",
           "metric " + paired)
-    table("8", "Switching accuracy", "Final accuracy (%) across contexts after 15 blocks with 60,000 images.")
-    table("9", "Context adaptation", "Paired accuracy, adaptation and forgetting in the two switching protocols.",
+    table("9", "Switching accuracy", "Final accuracy (%) across contexts after 15 blocks with 60,000 images.")
+    table("10", "Context adaptation", "Paired accuracy, adaptation and forgetting in the two switching protocols.",
           "stage metric " + paired)
     figure("6", "Repeated visits", "Astro-PC minus PC in percentage points with paired 95% intervals.",
            ("Context returns and pixelation over three cycles", "context_windows.png", "figure_06.csv"))
-    table("10", "Paired comparisons", "Astro-PC minus each comparator, with pointwise 95% paired intervals.",
+    table("11", "Paired comparisons", "Astro-PC minus each comparator, with pointwise 95% paired intervals.",
           "metric " + paired)
-    table("11", "Cumulative ablations", "MNIST outcomes as controller mechanisms are added, grouped by panel.")
+    table("12", "Cumulative ablations", "MNIST outcomes as controller mechanisms are added, grouped by panel.")
 
     figure("S1", "Gain smoothing", "Effect of the astrocyte-state smoothing rate on gain dynamics.",
            ("Rolling mean gain", "s1/batch_gain_mean_rolling.png"))
@@ -158,6 +162,9 @@ def contents(folder: Path) -> list[dict]:
     figure("S2", "MNIST learning curves", "Matched training and test measurements over 50 epochs on clean MNIST.",
            ("PC and Astro-PC accuracy and cross-entropy", "s2/clean_mnist_pc_astro_pc.png", "s2/curves.csv"))
     table("S9", "Network depth", "Epoch 50 statistics use pairs in which both models completed training.")
+    table("S10", "Component effects at each learning rate",
+          "Test accuracy differences in percentage points with pointwise 95% paired t intervals. "
+          "Arm H, gain modulation without pruning at 0.075, was an exploratory follow-up.")
     return items
 
 

@@ -78,7 +78,7 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 0)
             self.assertIn(phrase, " ".join(help_text.split()))
         self.assertIn("Cumulative ablations", invoke("list", "mnist-ablations")[1])
-        self.assertIn("coupling=0.1", invoke("list", "xor-smoothing")[1])
+        self.assertIn("coupling=0.5", invoke("list", "xor-smoothing")[1])
         with TemporaryDirectory() as tmp:
             code, plan = invoke("run", "xor", "--output", Path(tmp) / "new", "--plan", "--verbose")
             self.assertEqual(code, 0)
@@ -715,7 +715,7 @@ class CliTests(unittest.TestCase):
             self.assertCountEqual(main, [queue.key(*job) for job in queue.plan(range(25))])
             for child in ("mnist-fgsm", "frozen50", "confidence", "curvature"):
                 self.assertFalse(any(b.startswith(child + ":") for b in plan.blockers), child)
-            for name, size in (("mnist-ablations", 300), ("mnist-passive", 10), ("depth", 200),
+            for name, size in (("mnist-ablations", 300), ("mnist-passive", 10), ("depth", 200), ("mnist-step-size", 4),
                                ("xor-smoothing", 1), ("mnist-switching-small", 25)):
                 self.assertEqual(plan.experiment.members.count(name), 1)
                 self.assertEqual(sum(k.startswith(name + "/") for k in plan.tasks), size)
@@ -723,9 +723,44 @@ class CliTests(unittest.TestCase):
             self.assertLess(commands.index("exp_static_corruptions.py"), commands.index("exp_fgsm.py"))
             self.assertEqual(commands.count("run_all.py"), 1)
             self.assertNotIn("fgsm_replay.py", commands)
-            for subdir in ("xor", "xor-sweep", "mnist-replay", "xor-smoothing"):
+            for subdir in ("xor", "xor-sweep", "mnist-replay", "xor-smoothing", "mnist-step-size"):
                 self.assertTrue(any(str(out / subdir) in cmd for cmd in plan.commands), subdir)
             self.assertEqual(list(out.iterdir()), [])
+
+    def test_step_size_runs_pilot_then_paired_models_and_follows_up_at_original_rate(self):
+        with TemporaryDirectory() as tmp, patch.object(cli, "find_spec", return_value=True), \
+                patch.object(cli, "prepare_mnist") as prepare, patch.object(subprocess, "run") as worker:
+            out = Path(tmp).resolve() / "study"
+            args = ("mnist-step-size", "--output", out, "--workers", "2")
+            for action in ("run", "status"):
+                code, text = invoke(action, *args, "--plan", "--verbose")
+                self.assertEqual(code, 0, text)
+                self.assertIn("64 PC pilots", text)
+            for flags in (("--seeds", "1"), ("--variants", "all"), ("--workers", "0"), ("--resume",)):
+                self.assertEqual(invoke("run", *args, *flags)[0], 2)
+            prepare.assert_not_called()
+            worker.assert_not_called()
+            self.assertFalse(out.exists())
+            worker.return_value.returncode = 0
+            self.assertEqual(invoke("run", *args)[0], 0)
+            prepare.assert_called_once_with(cli.RAW)
+            commands = [call.args[0][2:] for call in worker.call_args_list]
+            self.assertEqual([Path(c[0]).name for c in commands],
+                             ["tune.py", "run.py", "extend_low_rate.py", "report.py"])
+            for command, folder in zip(commands, ("base", "base", "followup")):
+                self.assertEqual(command[command.index("--workers") + 1], "2")
+                self.assertEqual(command[command.index("--output") + 1], str(out / folder))
+            self.assertEqual(commands[2][commands[2].index("--base") + 1], str(out / "base"))
+            self.assertEqual(commands[3][1:], ["--input", str(out), "--output", str(out), "--in-place"])
+            worker.reset_mock()
+            worker.return_value.returncode = 1
+            self.assertEqual(invoke("run", *args)[0], 1)
+            worker.assert_called_once()
+            worker.reset_mock()
+            (out / "base").mkdir()
+            self.assertEqual(invoke("run", *args)[0], 2)
+            self.assertEqual(invoke("report", "mnist-step-size", "--input", out)[0], 2)
+            worker.assert_not_called()
 
     def test_paper_rejects_concurrent_launches_and_releases_the_directory_on_failure(self):
         with TemporaryDirectory() as tmp, patch.object(cli, "find_spec", return_value=True), \

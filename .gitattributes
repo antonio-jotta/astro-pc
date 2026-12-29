@@ -3,3 +3,5 @@
 
 # Preserve the byte digests of the reference scripts.
 reproduction/experiments/testing/** -text !eol
+# The H protocol and the Sheet 2 manifest identify the original file bytes.
+reproduction/paper/step_size_control/** -text !eol whitespace=cr-at-eol

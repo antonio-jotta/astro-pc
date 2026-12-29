@@ -11,6 +11,7 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile
 
+from astropc import runners
 from astropc.analysis import measurements
 from astropc.registry import QUEUES, MEASUREMENT_REPORTS, ROOT, STAGES, TESTING
 from reproduction.experiments import run_experiments as queue
@@ -210,6 +211,41 @@ def illustrations(out: Path):
     memory(out / "figure3")
 
 
+def revised_tables(staged: Path, result: dict, *, local: Path | None = None):
+    """Apply manuscript numbering only after the original Sheet 1 checks."""
+    archived = local is None
+    verified = result.get("verified_tables", {})
+    for number in range(11, 4, -1):
+        table = staged / f"table{number}.csv"
+        if table.is_file():
+            table.rename(staged / f"table{number + 1}.csv")
+            if archived:
+                verified[f"{number + 1:02}"] = verified.pop(f"{number:02}")
+
+    source = runners.RATE_DATA if archived else local / "mnist-step-size"
+    if archived:
+        if not (source / "manifest.csv").is_file():
+            raise ValueError("Missing Supplementary Data Sheet 2 manifest")
+    else:
+        missing = [p.relative_to(source).as_posix() for group in runners.rate_inputs(source)
+                   for p in group if not p.is_file()]
+        if missing:
+            result["missing"]["mnist-step-size"] = dict(tables=["5", "S10"], files=missing)
+            return
+    with TemporaryDirectory(prefix="astro-rate-tables-") as tmp:
+        work = Path(tmp)
+        run(runners.RATE_SCRIPTS / "report.py", "--input", source, "--output", work)
+        study = read_record(work / "step_size_report.json")
+        study.pop("outputs")
+        result["mnist-step-size"] = study
+        for folder in ("base", "followup"):
+            shutil.copytree(work / folder, staged / "mnist-step-size" / folder)
+        for code, name in (("05", "table5.csv"), ("S10", "table_s10.csv")):
+            shutil.copyfile(work / name, staged / name)
+            if archived:
+                verified[code] = len(read_csv(staged / name))
+
+
 def reference_report(source: Path, out: Path, section: str):
     from . import supplement
 
@@ -224,6 +260,9 @@ def reference_report(source: Path, out: Path, section: str):
                                         index_sha256=meta["manifest_sha256"],
                                         files=meta["data_files"], csv_rows=meta["csv_data_rows"]))
         supplement.rebuild(folder, staged, section, result)
+        if section == "paper":
+            revised_tables(staged, result)
+            result["mode"] = "Frontiers Supplementary Data Sheets 1 and 2"
         publish(staged, out, result)
 
 
@@ -332,6 +371,8 @@ def local_report(source: Path, out: Path, section: str, seeds=(), models=()):
             from .local import analyze
             analyze(source, staged, section, result, seeds, models)
         local_companions(source, staged, section, result)
+        if section == "paper":
+            revised_tables(staged, result, local=source)
         result["partial"] = bool(result["missing"])
         if section != "paper" and not any(staged.iterdir()):
             print(f"No complete measurements in {source}.")

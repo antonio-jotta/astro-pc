@@ -13,7 +13,7 @@ Python loads [astropc/__main__.py](../astropc/__main__.py) when you run
 | [reproduction/paper/](../reproduction/paper/) | Statistical comparisons, figure generation and source checksums |
 | [tests/](../tests/) | CPU regression tests and an optional CUDA check |
 | `results/experiments/` | Training outputs and the report from local runs |
-| `results/report/` | Report from Supplementary Data Sheet 1 |
+| `results/report/` | Report from Supplementary Data Sheets 1 and 2 |
 | `results/validation/` | Local validation receipts and replay checks |
 
 The [reference scripts](../reproduction/experiments/testing/) under
@@ -31,10 +31,12 @@ and data splits for each protocol.
 | Predictive coding and astrocyte controller | [Core model and learning rules](../astropc/core/) |
 | XOR inference sweep | [Sweep](../reproduction/experiments/xor_sweep.py) |
 | MNIST training and evaluation | [Launchers](../astropc/experiments.py), [queue](../reproduction/experiments/run_experiments.py) |
+| MNIST learning rate and component contributions | [Calibration, paired training and analysis](../reproduction/experiments/step_size_control/), [protocol and outputs](experiments.md#mnist-learning-rate-study) |
 | MNIST depth scaling | [Pairing and checkpoints](../astropc/mnist_depth.py), [training](../reproduction/experiments/depth_mnist.py), [analysis](../astropc/analysis/mnist_depth.py) |
 | Non-finite training metrics | [Divergence records](../astropc/divergence.py) |
 | Numerical XOR and step-response plots | [Figures 3–5 and S1](../astropc/analysis/xor.py) |
 | Frontiers Supplementary Data Sheet 1 | [Reader and integrity checks](../astropc/analysis/measurements.py) |
+| Frontiers Supplementary Data Sheet 2 | [Bundled measurements and provenance](../reproduction/paper/step_size_control/README.md) |
 | Paper tables and figures | [Report](../astropc/analysis/paper.py), [local MNIST analysis](../astropc/analysis/local.py), [reference analysis](../reproduction/paper/) |
 
 Use `python -m astropc run NAME --plan --verbose` to inspect the actual
@@ -47,11 +49,15 @@ The [switching adapter](../reproduction/experiments/switch_protocol.py) sets
 coupling before either reference stage constructs its model. Both adapters
 are covered by the optimized worker validation receipt.
 
-`report paper --input DIR` reads local observations. `report paper --measurements DIR`
-or `--measurements FILE.zip` validates the [data sheet](../astropc/analysis/measurements.py)
-and the [code manifest](../reproduction/paper/sources.json).
-The [analysis](../astropc/analysis/supplement.py) checks statistics against
-the unrounded table entries. Both paths build the [offline index](../astropc/analysis/paper_index.py)
+`report paper --input DIR` reads local observations, including the pilot and
+paired measurements under `DIR/mnist-step-size/`. A missing experiment leaves
+the report partial. `report paper --measurements DIR` or `--measurements FILE.zip`
+validates [Sheet 1](../astropc/analysis/measurements.py), the bundled Sheet 2
+measurements and the [code manifest](../reproduction/paper/sources.json).
+The [analysis](../astropc/analysis/supplement.py) checks 16 tables against
+Sheet 1. The learning-rate study supplies two more, Tables 5 and S10.
+Full reports use [the revised table numbers](experiments.md#reading-the-paper-report).
+Both paths build the [offline index](../astropc/analysis/paper_index.py)
 from the staged figures and numerical tables before publication. This includes
 the automatic report at the end of `run paper`. The report lists `index.html`
 with the other exported files in `reconstruction.json`. The same output checks
@@ -85,7 +91,14 @@ python -B -m unittest discover -s tests
 
 The suite starts a separate interpreter for the pinned implementation
 and checks that its checkpoints load correctly in the package.
-The default tests use synthetic measurements. Set `ASTROPC_SHEET` to the
-Frontiers ZIP or the extracted directory for the optional integration test.
+The default tests use synthetic measurements and the bundled learning-rate
+data. Set `ASTROPC_SHEET` to the Frontiers Sheet 1 ZIP or the extracted
+directory for the optional full-report integration test.
 Run `python -B tests/optimized_worker.py --cuda`
 to check CUDA Graph capture and replay on a GPU.
+
+Some Windows CPU builds round the multiply and add separately during
+PyTorch layer initialization. The depth test checks the native weights
+and the published weights from the same random draws, plus all 50 sample
+orders for each seed. On these builds, training still rejects a different
+initialization. Use Linux or WSL with the reference rounding for `run depth`.

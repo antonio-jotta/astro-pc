@@ -144,7 +144,7 @@ button { font:inherit; border:1px solid var(--line); background:white; color:inh
     {% if report.partial %}
     <span class="source partial">Partial report</span>
     {% elif report.verified_tables is defined %}
-    <span class="source" title="{{ report.mode }}">Verified data sheet</span>
+    <span class="source" title="{{ report.mode }}">Verified data sheets</span>
     {% else %}
     <span class="source">Local runs</span>
     {% endif %}
@@ -234,7 +234,7 @@ button { font:inherit; border:1px solid var(--line); background:white; color:inh
       {% else %}
       <div class="scroll" tabindex="0" role="region" aria-label="Table {{ item.number }}">
         <table aria-label="{{ item.title }}">
-          {% set text_columns = ['model','metric','contrast','comparator','variant'] %}
+          {% set text_columns = ['model','metric','contrast','comparison','comparator','variant'] %}
           <thead><tr>
             {% for key, label in item.columns.items() %}
             <th scope="col"{% if key in text_columns %} class="text"{% endif %}>{{ label }}</th>

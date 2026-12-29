@@ -414,4 +414,4 @@ def rebuild(root: Path, out: Path, section: str, result: dict):
                       mismatch_ticks=96000, replay_schedules=20)
     result["verified_tables"] = verify_tables(root, out)
     if full and set(result["verified_tables"]) != set(TABLE_KEYS):
-        raise ValueError("The paper report requires all 16 numerical tables")
+        raise ValueError("Supplementary Data Sheet 1 requires all 16 original numerical tables")

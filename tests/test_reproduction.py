@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 from io import BytesIO, StringIO
 from zipfile import ZipFile
 
@@ -90,6 +91,34 @@ class ReproductionTests(unittest.TestCase):
                 datasets.prepare_mnist(root / "raw")
             self.assertFalse((root / "raw").exists())
 
+    def test_smoothing_uses_diagnostic_coupling_and_rejects_old_runs_before_training(self):
+        from dataclasses import asdict
+        from astropc.analysis import xor
+
+        with TemporaryDirectory() as tmp, patch("astropc.core.training.main") as train, \
+                patch("torch.set_num_threads"):
+            root = Path(tmp)
+            xor.train_smoothing(root)
+            runs = [call.kwargs for call in train.call_args_list]
+            self.assertEqual([run["cfg"].astro_controller_state_smoothing for run in runs], [.25, .5, 1.])
+            for run in runs:
+                cfg = run["cfg"]
+                self.assertTrue(cfg.astro_controller_state_coupling_enabled)
+                self.assertEqual(cfg.astro_controller_state_coupling_strength, .5)
+                self.assertFalse(cfg.phago_enabled)
+
+            # A stale last rate must block the whole sweep, including the first rate.
+            train.reset_mock()
+            last = root / runs[-1]["run_name"]
+            last.mkdir()
+            path = last / "config.json"
+            old = dict(asdict(runs[-1]["cfg"]), astro_controller_state_coupling_strength=.1)
+            path.write_text(json.dumps(old, default=str))
+            with self.assertRaisesRegex(ValueError, "coupling_strength"):
+                xor.train_smoothing(root)
+            train.assert_not_called()
+            self.assertEqual(json.loads(path.read_text())["astro_controller_state_coupling_strength"], .1)
+
     def test_distributed_sources(self):
         paper.verify_code()
 
@@ -102,19 +131,29 @@ class ReproductionTests(unittest.TestCase):
             meta = json.loads((out / "reconstruction.json").read_text())
             self.assertEqual((meta["switching_runs"], meta["switching_evaluations"]), (250, 18750))
             self.assertEqual(meta["switching_coupling"], .5)
-            self.assertEqual(set(meta["verified_tables"]), set(supplement.TABLE_KEYS))
+            self.assertEqual(meta["s1"]["coupling"], meta["xor"]["coupling"])
+            self.assertEqual(meta["s1"]["coupling"], .5)
+            gains = paper.read_csv(out / "s1/batch_gain_mean_rolling.csv")
+            self.assertEqual(len(gains), 800)
+            for rate, step, gain in (("0.25", 67, 1.192), ("0.5", 59, 1.187), ("1", 57, 1.157)):
+                self.assertTrue(all(not row[rate] for row in gains[:9]))
+                peak = max(gains[9:], key=lambda row: float(row[rate]))
+                self.assertEqual(int(peak["minibatch"]), step)
+                self.assertAlmostEqual(float(peak[rate]), gain, places=3)
+            self.assertEqual(set(meta["verified_tables"]), set(supplement.TABLE_KEYS) | {"12", "S10"})
+            self.assertEqual(meta["mnist-step-size"]["selected_rate"], 0.45)
             exports = {"sources.csv", "per_seed.csv", "epochs.csv", "curve_summary.csv",
                        "contrasts.csv", "decomposition.csv", "decomposition_per_seed.csv", "table10.csv"}
             self.assertTrue(exports <= set(meta["outputs"]))
-            self.assertEqual(len(list(out.glob("table*.csv"))), 16)
-            order = [*(f"figure-{n}" for n in range(1, 6)), *(f"table-{n}" for n in range(3, 10)),
-                     "figure-6", "table-10", "table-11", "figure-s1",
-                     *(f"table-s{n}" for n in range(1, 7)), "figure-s2", "table-s9"]
+            self.assertEqual(len(list(out.glob("table*.csv"))), 18)
+            order = [*(f"figure-{n}" for n in range(1, 6)), *(f"table-{n}" for n in range(3, 11)),
+                     "figure-6", "table-11", "table-12", "figure-s1",
+                     *(f"table-s{n}" for n in range(1, 7)), "figure-s2", "table-s9", "table-s10"]
             html = self.check_index(out, meta, order)
             self.assertIn("Verified data sheet", html)
             self.assertIn('src="context_windows.png"', html)
             self.assertIn('href="context_windows.pdf"', html)
-            self.assertEqual(html.count("<table "), 16)
+            self.assertEqual(html.count("<table "), 18)
             for path in out.glob("table*.csv"):
                 self.assertIn(f'href="{path.name}"', html)
             self.assertEqual(len(paper.read_csv(out / "ablations_contrasts.csv")), 30)
@@ -125,7 +164,8 @@ class ReproductionTests(unittest.TestCase):
                 self.assertTrue(lower <= float(point["lo"]) <= float(point["delta"]) <= float(point["hi"]) <= upper)
             self.assertEqual(meta["selected_mnist_memory"], 2)
             self.assertEqual(len(paper.read_csv(out / "switching_seed_metrics.csv")), 250)
-            self.assertEqual(len(paper.read_csv(out / "table11.csv")), 121)
+            self.assertEqual(len(paper.read_csv(out / "table12.csv")), 121)
+            self.assertIn("budget", paper.read_csv(out / "table6.csv")[0])
             self.assertEqual(len(paper.read_csv(out / "s2/curves.csv")), 100)
             self.assertEqual(len(list(out.rglob("*.pdf"))), 13)
             self.assertFalse(any(out.rglob("*.pt")))
@@ -268,6 +308,7 @@ class ReproductionTests(unittest.TestCase):
                 paper.local_report(root, out, "paper")
             manifest = json.loads((out / "reconstruction.json").read_text())
             self.assertTrue(manifest["partial"])
+            self.assertEqual(manifest["missing"]["mnist-step-size"]["tables"], ["5", "S10"])
             self.assertEqual(manifest["mode"], "local runs only")
             html = self.check_index(out, manifest, ["figure-1", "figure-2", "figure-3"])
             self.assertIn("Partial report", html)
@@ -279,6 +320,46 @@ class ReproductionTests(unittest.TestCase):
             for stem in ("fractional_memory_vary_rho_K2", "fractional_memory_vary_K_rho085"):
                 rows = paper.read_csv(out / "figure3" / (stem + ".csv"))
                 self.assertTrue(all(abs(float(v) - 1) < 1e-12 for k, v in rows[-1].items() if k != "t"))
+
+    def test_step_size_tables_use_paired_measurements_and_reject_a_changed_selection(self):
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()), patch.object(cli, "prepare_mnist") as fetch:
+            root = Path(tmp)
+            out = root / "offline"
+            self.assertEqual(cli.main(["report", "mnist-step-size", "--output", str(out)]), 0)
+            fetch.assert_not_called()
+            study = json.loads((out / "step_size_report.json").read_text())
+            self.assertEqual((study["pilot_fits"], study["evaluation_fits"], study["selected_rate"]), (64, 200, .45))
+            self.assertTrue(study["manifest_sha256"])
+            self.assertEqual(len(paper.read_csv(out / "followup/metrics_A_to_H.csv")), 1600)
+            rows = paper.read_csv(out / "table5.csv")
+            self.assertEqual([r["arm"] for r in rows], list("ABHCDEFG"))
+            self.assertEqual([round(float(r["test_accuracy_pct"]), 4) for r in rows],
+                             [82.2564, 82.3020, 82.5376, 82.5320, 87.0688, 88.2124, 88.2148, 88.2164])
+            contrasts = paper.read_csv(out / "table_s10.csv")
+            self.assertEqual([r["contrast"] for r in contrasts], ["B-A", "H-B", "C-H", "C-A", "E-D", "F-E", "G-F", "G-D"])
+            self.assertEqual([round(float(r["mean_diff"]), 4) for r in contrasts],
+                             [.0456, .2356, -.0056, .2756, 1.1436, .0024, .0016, 1.1476])
+
+            # Local reports must recompute from raw data even if no summaries exist.
+            study = root / "mnist-step-size"
+            for group in cli.runners.rate_inputs(cli.runners.RATE_DATA):
+                for src in group:
+                    dest = study / src.relative_to(cli.runners.RATE_DATA)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(src, dest)
+            report = root / "report"
+            paper.local_report(root, report, "paper")
+            meta = json.loads((report / "reconstruction.json").read_text())
+            self.assertIsNone(meta["mnist-step-size"]["manifest_sha256"])
+            self.assertNotIn("mnist-step-size", meta["missing"])
+            self.check_index(report, meta, ["figure-1", "figure-2", "figure-3", "table-5", "table-s10"])
+            for name in ("table5.csv", "table_s10.csv"):
+                self.assertEqual((report / name).read_bytes(), (out / name).read_bytes())
+            selection = study / "base/selection.json"
+            selection.write_text(json.dumps(dict(json.loads(selection.read_text()), selected_rate=0.075)))
+            from subprocess import CalledProcessError
+            with self.assertRaises(CalledProcessError):
+                paper.revised_tables(root / "bad", {"missing": {}}, local=root)
 
     def test_switching_export_is_not_an_xor_study(self):
         with TemporaryDirectory() as tmp:

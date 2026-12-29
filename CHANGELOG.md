@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## v2.1 — 2026-12-29
+
+### Reproduction
+
+- Include the MNIST learning-rate study in `run paper`. Use
+  `run mnist-step-size` on CPU for just the 64 pilot fits and 200 evaluation
+  fits, or `report mnist-step-size` for Tables 5 and S10 from the
+  [bundled Sheet 2 measurements](reproduction/paper/step_size_control/README.md).
+- Verify all 18 numerical tables with `report paper --measurements` and the
+  external Sheet 1 ZIP or directory. Paper reports now number the original
+  Tables 5–11 as 6–12. Standalone sections retain their Sheet 1 filenames.
+  Local reports remain partial when the new study is absent.
+- Fix Figure S1 to use state coupling 0.5 as in the main XOR diagnostic.
+  Rebuild the three gain curves from Sheet 1 data edition 2.5.1 or run
+  `run xor-smoothing` in a fresh directory. Earlier traces at 0.1 are incompatible.
+- Verify all 25 MNIST depth initializations on CPU builds with separate
+  FP32 multiply and add rounding, including Windows. Keep the published
+  initialization and sample-order checks unchanged in training.
+
+## v2.0 — 2026-12-27
+
 ### Reproduction
 
 - Document the 75 default full-data switching runs and the 175 runs with

@@ -167,5 +167,17 @@
   "reproduction/paper/ablations.py": {
     "sha256": "3b37780cb7598863f763c474263f4c274934ed6645d56c4a07b7c5466bb165c9",
     "source": "Astro-PC analysis"
+  },
+  "reproduction/experiments/step_size_control/analyze.py": {
+    "sha256": "a918257e75aa71c999bfbfad53c70062084dd99abc7e20bf6ac4b4a1b8924238",
+    "source": "Supplementary Data Sheet 2"
+  },
+  "reproduction/experiments/step_size_control/analyze_low_rate.py": {
+    "sha256": "f276ccff3816928f6d0f6ba12a9bbdba34c1465f143866c96904167b05fbceff",
+    "source": "Supplementary Data Sheet 2"
+  },
+  "reproduction/experiments/step_size_control/report.py": {
+    "sha256": "9c3aec6ac968a7787b9b8f7fbfd643021de36d20a3148ef1f5504a9e4785cf9a",
+    "source": "Astro-PC learning-rate table reconstruction"
   }
 }

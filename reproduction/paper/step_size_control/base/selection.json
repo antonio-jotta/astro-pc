@@ -1,0 +1,46 @@
+{
+  "selected_rate": 0.45,
+  "grid": [
+    {
+      "rate": 0.075,
+      "valid": 8,
+      "mean_validation_ce": 0.7782971358227854
+    },
+    {
+      "rate": 0.1125,
+      "valid": 8,
+      "mean_validation_ce": 0.6120350931566209
+    },
+    {
+      "rate": 0.15,
+      "valid": 8,
+      "mean_validation_ce": 0.5375656998587074
+    },
+    {
+      "rate": 0.225,
+      "valid": 8,
+      "mean_validation_ce": 0.4730156386713497
+    },
+    {
+      "rate": 0.3,
+      "valid": 8,
+      "mean_validation_ce": 0.44923952635953657
+    },
+    {
+      "rate": 0.45,
+      "valid": 8,
+      "mean_validation_ce": 0.4414049450985149
+    },
+    {
+      "rate": 0.6,
+      "valid": 8,
+      "mean_validation_ce": 0.4528422895961821
+    },
+    {
+      "rate": 0.9,
+      "valid": 8,
+      "mean_validation_ce": 0.5010246125448223
+    }
+  ],
+  "seconds": 99.1869999999908
+}

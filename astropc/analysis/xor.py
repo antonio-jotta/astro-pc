@@ -21,6 +21,7 @@ STREAM = "diagnostics/layer_internal_diagnostics_stream.csv"
 LAYERS = [1, 2, 3, 4]
 EPOCHS = 50
 BATCHES = 16
+STATE_COUPLING = .5
 
 
 def save(ax, out, stem, xlabel, ylabel):
@@ -55,7 +56,7 @@ def memory(out: Path):
         save(ax, out, name, "Minibatch", "Memory response")
 
 
-def stream(run: Path, rate=None, *, source=None):
+def check_config(run: Path, rate=None):
     smoothing = rate is not None
     cfg = read_record(run / "config.json")
     require(cfg, dataset="xor", seed=0, epochs=EPOCHS, train_size=1000, test_size=200,
@@ -64,9 +65,14 @@ def stream(run: Path, rate=None, *, source=None):
             astro_controller_enabled=True, astro_controller_update_period_steps=100,
             astro_controller_gain_scale=.5 if smoothing else .25, astro_controller_leak_enabled=True,
             astro_controller_state_coupling_enabled=True, astro_controller_state_smoothing=rate or .25,
-            astro_controller_state_coupling_strength=.1 if smoothing else .5, phago_enabled=not smoothing)
+            astro_controller_state_coupling_strength=STATE_COUPLING, phago_enabled=not smoothing)
     if cfg["hidden_dims"] not in (None, [16, 16, 16]):
         raise ValueError(f"Unexpected XOR architecture in {run}")
+
+
+def stream(run: Path, rate=None, *, source=None):
+    check_config(run, rate)
+    smoothing = rate is not None
     frame = pd.read_csv(source or run / STREAM, float_precision="round_trip")
     metrics = ["effective_gain"] if smoothing else [*PANELS, EVENTS]
     if source is not None and source.name == "layer_stream.csv":
@@ -146,7 +152,7 @@ def diagnostic(run: Path, out: Path, *, sheet=False):
     ax.set_xlim(.5, 50.5)
     ax.yaxis.get_major_locator().set_params(integer=True)
     save(ax, out, name, "Epoch", "Weights removed")
-    return dict(training_seed=0, test_seed=1, hidden=[16] * 3, epochs=50, coupling=.5,
+    return dict(training_seed=0, test_seed=1, hidden=[16] * 3, epochs=50, coupling=STATE_COUPLING,
                 metrics_sha256=digest(metrics), stream_sha256=digest(source),
                 config_sha256=digest(run / "config.json"),
                 origin="reference CPU metrics and GPU layers" if sheet else "same local training run")
@@ -163,11 +169,18 @@ def smoothing(root: Path, out: Path, *, sheet=False):
     out.mkdir(parents=True, exist_ok=True)
     data = pd.DataFrame(table)
     data.to_csv(out / "batch_gain_mean_rolling.csv")
-    _, ax = plt.subplots(figsize=(6, 4))
+    fig, ax = plt.subplots(figsize=(8, 5))
     for key in data:
-        ax.plot(data.index, data[key], label=f"λ = {key}")
-    save(ax, out, "batch_gain_mean_rolling", "Minibatch", "Mean effective gain")
-    return dict(training_seed=0, test_seed=1, coupling=.1, runs=hashes)
+        ax.plot(data.index, data[key], label=rf"$\lambda_a = {key}$")
+    ax.set(title="Controller gain across smoothing rates", xlabel="PC batch update",
+           ylabel="Rolling mean gain")
+    ax.grid(True, alpha=.3)
+    ax.legend(loc="upper right")
+    fig.tight_layout()
+    fig.savefig(out / "batch_gain_mean_rolling.pdf", metadata={"CreationDate": None})
+    fig.savefig(out / "batch_gain_mean_rolling.png", dpi=180)
+    plt.close(fig)
+    return dict(training_seed=0, test_seed=1, coupling=STATE_COUPLING, runs=hashes)
 
 
 def train_smoothing(out: Path):
@@ -175,14 +188,25 @@ def train_smoothing(out: Path):
     from astropc.core.config import Config
     from astropc.core.training import main as train
 
+    # The trainer writes config.json before checking for a completed run.
+    # Check every existing rate before it can relabel a legacy 0.1 trace.
+    runs = {f"smoothing_xor__lambda_a_{key}__seed0": rate for key, rate in RATES.items()}
+    for name, rate in runs.items():
+        run = out / name
+        if run.exists():
+            try:
+                check_config(run, rate)
+            except (OSError, ValueError, KeyError) as exc:
+                raise ValueError(f"Incompatible run {run}: {exc}. Choose a fresh --output directory.") from exc
+
     torch.set_num_threads(1)
-    for key, rate in RATES.items():
+    for name, rate in runs.items():
         cfg = Config(dataset="xor", seed=0, device="cpu", num_workers=0, epochs=50, pc_log_drift_drives=False,
                      pc_frac_memory_len=2, pc_frac_rho=.85, pc_lr_weights=.025, phago_enabled=False,
                      astro_controller_gain_scale=.5, astro_controller_state_smoothing=rate,
-                     astro_controller_state_coupling_strength=.1)
-        train(cfg=cfg, run_name=f"smoothing_xor__lambda_a_{key}__seed0",
-              output_root=str(out), save_run_plots=False)
+                     astro_controller_state_coupling_enabled=True,
+                     astro_controller_state_coupling_strength=STATE_COUPLING)
+        train(cfg=cfg, run_name=name, output_root=str(out), save_run_plots=False)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Argument adapters. The scientific runners keep their own imports and RNG."""
 
 import argparse
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,59 @@ from reproduction.experiments.records import read_record
 
 from .experiments import from_queue
 from .plans import Plan
-from .registry import RAW, TESTING, VENDOR
+from .registry import RAW, ROOT, TESTING, VENDOR
+
+
+RATE_SCRIPTS = queue.EXPERIMENTS_DIR / "step_size_control"
+RATE_DATA = ROOT / "reproduction" / "paper" / "step_size_control"
+
+
+def rate_inputs(source: Path):
+    """Raw inputs for the three rate-study stages, independent of stored summaries."""
+    base, followup = source / "base", source / "followup"
+    pilot = [base / name for name in ("protocol.json", "indices.npz", "pilot.csv", "selection.json")]
+    panel = [base / "metrics.csv"]
+    extension = [followup / "protocol_H.json", followup / "metrics_H.csv"]
+    for arm in "CFGH":
+        folder, files = (followup, extension) if arm == "H" else (base, panel)
+        files.extend(folder / "traces" / f"{arm}-{seed:02}.npz" for seed in range(25))
+    return pilot, panel, extension
+
+
+def step_size(plan: Plan, args: argparse.Namespace) -> None:
+    """Keep calibration, the seven-arm panel and the H follow-up in one study."""
+    source = (args.input or RATE_DATA) if args.report else plan.out
+    base, followup = source / "base", source / "followup"
+    pilot, panel, extension = rate_inputs(source)
+    plan.require(RATE_SCRIPTS / "analyze.py", RATE_SCRIPTS / "analyze_low_rate.py")
+    if args.report:
+        plan.experiment = replace(plan.experiment, dependencies=f"{source}, NumPy, SciPy",
+                                  implementation=str(RATE_SCRIPTS / "report.py"))
+        if source == RATE_DATA:
+            plan.require(source / "manifest.csv")
+        if plan.out == source or ((source / "manifest.csv").is_file() and plan.out.is_relative_to(source)):
+            plan.blockers.append("Choose a report output directory separate from the input study.")
+        plan.require(*pilot, *panel, *extension)
+        plan.notes.append("Verify the pilot grid and the eight paired conditions without training or downloading MNIST.")
+    else:
+        plan.record("pilot", all(p.is_file() for p in pilot), base.exists())
+        plan.record("A-G", all(p.is_file() for p in panel), (base / "runs").exists() or panel[0].exists())
+        plan.record("H", all(p.is_file() for p in extension), followup.exists())
+        if args.action != "status" and queue.has_outputs(plan.out):
+            plan.blockers.append("Use a fresh --output directory or report mnist-step-size --input DIR.")
+        training = TESTING / "training"
+        plan.require(RATE_SCRIPTS / "protocol.py", training / "run_mnist.py", training / "schedule_trace.py",
+                     training / "results/protocol.json", VENDOR / "pc.py")
+        workers = args.workers or 8
+        flags = ("--data", RAW, "--workers", workers)
+        plan.notes.append(f"64 PC pilots → 175 A–G fits → 25 H fits. CPU, {workers} processes, one thread each.")
+        plan.command(RATE_SCRIPTS / "tune.py", "--output", base, *flags)
+        plan.command(RATE_SCRIPTS / "run.py", "--output", base, *flags)
+        plan.command(RATE_SCRIPTS / "extend_low_rate.py", "--base", base, "--output", followup, *flags)
+    tables = [plan.out / name for name in ("table5.csv", "table_s10.csv", "step_size_report.json")]
+    plan.record("tables", all(p.is_file() for p in tables), any(p.exists() for p in tables))
+    plan.command(RATE_SCRIPTS / "report.py", "--input", source, "--output", plan.out,
+                 *([] if args.report else ["--in-place"]))
 
 
 def clean_weights(base: Path, target: Path | None = None, seeds=range(5)) -> list[Path]:

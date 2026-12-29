@@ -76,10 +76,10 @@ def selection(exp: Experiment, args: argparse.Namespace) -> Plan:
     name = exp.name
     supplied = args.report and name == "mnist-ablations" and not args.input
     if supplied and (args.seeds or args.variants):
-        raise ValueError("Table 11 uses a fixed set of 25 seeds. Use --input QUEUE for your own results.")
+        raise ValueError("Table 12 uses a fixed set of 25 seeds. Use --input QUEUE for your own results.")
     if name == "paper" and args.report:
         default = args.input / "report" if args.input else REPORT
-    elif args.measurements:
+    elif args.measurements or name == "mnist-step-size" and args.report and not args.input:
         default = REPORT / "sections" / name
     elif args.report and args.input:
         default = args.input / "report" / name
@@ -134,7 +134,7 @@ def validate_options(name: str, args: argparse.Namespace) -> None:
         raise ValueError(f"{name} has a fixed device.")
     if args.workers is not None:
         loaders = ("mnist-static", "mnist-fgsm", "mnist-switching", "mnist-passive", "depth")
-        pools = ("mnist-replay", "pruning-control", "xor-calibration", "xor-sweep", "xor-distractors")
+        pools = ("mnist-replay", "mnist-step-size", "pruning-control", "xor-calibration", "xor-sweep", "xor-distractors")
         if name not in loaders + pools:
             raise ValueError(f"{name} does not support --workers.")
         if args.workers < (0 if name in loaders else 1):
@@ -156,7 +156,7 @@ def validate_options(name: str, args: argparse.Namespace) -> None:
         raise ValueError(f"{name} accepts --input only for analysis.")
     if args.input and args.report and name not in ("paper", *MEASUREMENT_REPORTS, *STAGES, *QUEUES,
                                                     "xor", "xor-smoothing", "xor-distractors",
-                                                    "xor-sweep", "mnist-replay"):
+                                                    "xor-sweep", "mnist-replay", "mnist-step-size"):
         raise ValueError(f"{name} does not support --input.")
 
 
@@ -214,6 +214,11 @@ def build_plan(exp: Experiment, args: argparse.Namespace, predecessors: frozense
             raise ValueError("Valid MNIST depths: 2, 4, 6 and 8.")
         plan.custom |= depths != MNIST_DEPTHS
         mnist_depth.configure(plan, args, depths)
+    elif name == "mnist-step-size":
+        runners.step_size(plan, args)
+        for package in (("numpy", "scipy") if args.report else ("torch", "numpy", "scipy")):
+            if find_spec(package) is None:
+                plan.blockers.append(f"Missing Python package: {package}")
     elif (name in MEASUREMENT_REPORTS or args.report and (
             name in ("paper", *STAGES, *QUEUES) or args.input and name in (
                 "xor", "xor-smoothing", "xor-sweep", "xor-distractors", "mnist-replay")
@@ -261,6 +266,8 @@ def report_plan(plan: Plan, args: argparse.Namespace) -> None:
     else:
         plan.notes.append("Rebuild from supplied measurements in Supplementary Data Sheet 1 without training.")
         if name == "paper":
+            plan.require(runners.RATE_DATA / "manifest.csv", runners.RATE_SCRIPTS / "report.py")
+            plan.notes.append("Tables 5 and S10 use the bundled Supplementary Data Sheet 2 measurements.")
             plan.notes.append("Table S9 and the two-sided exact McNemar test use 25 pairs per depth.")
         if name not in ("xor", "xor-smoothing", "depth", "mnist-curves"):
             plan.notes.append("Switching uses active state coupling 0.5.")
@@ -305,7 +312,7 @@ def dispatch(plan: Plan, args: argparse.Namespace, *, locked: Path | None = None
             raise ValueError(f"{name}: preflight failed before training: {exc}") from exc
     # The group owns the study directory until its final report is published.
     # Queue and depth workers acquire their own locks in their subdirectories.
-    shared_output = bool(plan.experiment.members) or name in STAGES or name.startswith("xor")
+    shared_output = bool(plan.experiment.members) or name in STAGES or name.startswith("xor") or name == "mnist-step-size"
     if shared_output and not args.report and plan.commands and plan.out != locked:
         plan.out.mkdir(parents=True, exist_ok=True)
         with experiments.queue.run_lock(plan.out):
@@ -330,14 +337,14 @@ def execute(plan: Plan, args: argparse.Namespace) -> int:
         return divergence.EXIT_CODE if diverged else 0
     if args.report and name not in ("paper", *MEASUREMENT_REPORTS, *QUEUES, *STAGES, "depth", "xor",
                                     "xor-smoothing", "xor-sweep", "xor-distractors", "mnist-replay",
-                                    "replay-traces", "replay-fgsm"):
+                                    "replay-traces", "replay-fgsm", "mnist-step-size"):
         raise ValueError(f"{name}: no dedicated report. Use status {name} to check progress.")
     if (name in QUEUES and not args.report and all(v == "completed" for v in plan.tasks.values())
             and not (args.check or any("--input" in c for c in plan.commands))):
         print("Queue already complete. No training or preflight.")
         plan.commands.clear()
     if (not args.report and plan.commands and not args.check
-            and name in (*QUEUES, *STAGES, *CONTROLS, "mnist-replay")):
+            and name in (*QUEUES, *STAGES, *CONTROLS, "mnist-replay", "mnist-step-size")):
         prepare_mnist(RAW)
     worker = str(experiments.queue.WORKER)
     if any(command[0] == worker for command in plan.commands):

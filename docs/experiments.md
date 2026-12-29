@@ -24,20 +24,21 @@ to rebuild figures and tables from existing measurements without training.
 | Figures 1–2 | `report paper` | — | Tripartite synapse and Astro-PC diagrams from the paper by Jotta and Pequito |
 | Figure 3 | `report paper` | — | Normalized finite memory applied to a unit step, no training |
 | Figures 4–5 | `run xor --seed 0` | Train 0, test 1 | Noisy XOR, three 16-unit hidden layers, 50 epochs, active coupling 0.5 |
-| Figure S1 | `run xor-smoothing` | Train 0, test 1 | Three smoothing rates with active coupling 0.1 and pruning disabled |
+| Figure S1 | `run xor-smoothing` | Train 0, test 1 | Three smoothing rates with active coupling 0.5 and pruning disabled |
 | Pilot selection | `run xor-calibration` | 10000–10002 | PC only, 80 epochs, 1 or 50 inference steps, unscaled and scaled initialization |
 | Table 3, Tables S3–S5 | `run xor-sweep` | 0–24 | 6 inference budgets × 7 variants × 25 evaluation seeds, 1,050 distinct fits |
 | Table S6 | `run xor-distractors` | 0–11 | Eight inputs, 24 epochs, 1 and 50 steps, 7 variants, 168 fits |
 | Table 4 | `run mnist-clean` | 0–24 | `clean2000` and `clean60000`, respectively 96 and 938 updates |
 | Table 4 | `run frozen50` | 0–24 | Hold the weights and masks from `mnist-static` fixed and evaluate the full training and test sets |
-| Table 5 | `run mnist-replay` | Recipients 0–4, donors 1000–1004 | Live and replayed schedules at both early learning budgets |
-| Table 6, Figure S2 | `run mnist-static` | 0–24 | 50 epochs, 60,000 images, clean and four corrupted tests, PC and Astro-PC |
-| Table 7, Table S1 | `run mnist-fgsm` | 0–24 | Attack each static model at radii 0, 0.01, 0.02, 0.03, 0.04 and 0.05 |
-| Tables 8–11 | `run mnist-switching --variants all` | 0–24 | 60,000 train and 10,000 test images, three main methods and four ablations |
-| Table 9 | `run mnist-switching-small` | 0–24 | 512 train and 1,000 test images, PC, Astro-PC and passive on the same schedule |
+| Table 5, Table S10 | [`run mnist-step-size`](#mnist-learning-rate-study) | Pilots 1000–1007, evaluation 0–24 | PC calibration and eight paired configurations on 2,000 training images |
+| Table 6 | `run mnist-replay` | Recipients 0–4, donors 1000–1004 | Live and replayed schedules at both early learning budgets |
+| Table 7, Figure S2 | `run mnist-static` | 0–24 | 50 epochs, 60,000 images, clean and four corrupted tests, PC and Astro-PC |
+| Table 8, Table S1 | `run mnist-fgsm` | 0–24 | Attack each static model at radii 0, 0.01, 0.02, 0.03, 0.04 and 0.05 |
+| Tables 9–12 | `run mnist-switching --variants all` | 0–24 | 60,000 train and 10,000 test images, three main methods and four ablations |
+| Table 10 | `run mnist-switching-small` | 0–24 | 512 train and 1,000 test images, PC, Astro-PC and passive on the same schedule |
 | Figure 6, Table S2 | `report returns` | 0–24 | Paired changes between visits, using both switching budgets |
-| Tables 4 and 6–10 | `report matched25` | 0–24 | Paired MNIST estimates, intervals and Holm adjustments |
-| Table 11 | `run mnist-ablations` | 0–24 | Four intermediate variants × static, FGSM and full switching, 300 tasks plus the comparators above |
+| Tables 4 and 7–11 | `report matched25` | 0–24 | Paired MNIST estimates, intervals and Holm adjustments |
+| Table 12 | `run mnist-ablations` | 0–24 | Four intermediate variants × static, FGSM and full switching, 300 tasks plus the comparators above |
 | Passive static and FGSM controls | `run mnist-passive` | 0–4 | Independent five-seed panel with weights evaluated after 50 epochs |
 | One-epoch diagnostics | `run confidence`, `run pruning-control`, `run curvature` | 0–4 | Use the corresponding `clean60000` checkpoints |
 | Figure S2 | `report mnist-curves` | 0–24 | Four train/test curves with mean and sample SD over the same 25 pairs |
@@ -93,9 +94,10 @@ python -m astropc report mnist-curves --input results/experiments
 ```
 
 `--input` reads local numerical records, including accepted MNIST queue tasks.
-It never imports a missing pair from another study or uses an existing Table 10
-as evidence. A paper report with only XOR data generates the available panels
-and lists the missing studies. `report paper --input DIR` writes to
+It never imports a missing pair from another study or uses an existing summary
+table as evidence. If `DIR/mnist-step-size/` is absent, the paper report marks
+the study as partial and lists Tables 5 and S10 as missing. It never substitutes
+the bundled measurements. `report paper --input DIR` writes to
 `DIR/report/`, as does `run paper --output DIR`. A section such as
 `report returns --input DIR` writes to `DIR/report/returns/`.
 For an individual XOR run, pass its output directory directly to `report xor --input`.
@@ -114,11 +116,20 @@ The original layout is available in `context_windows.pdf`. The page shows
 selected table columns with up to six significant digits. The CSV links
 provide every column at the precision of the calculation.
 
+**Table numbering.** The paper report follows the revised manuscript. The
+learning-rate study adds Tables 5 and S10. Tables 5–11 in Supplementary Data
+Sheet 1 now appear as Tables 6–12, in the same order. Tables 1–4 and S1–S9
+keep their numbers. Standalone commands for the original sections retain the
+Sheet 1 filenames for compatibility. For example, `report matched25` exports
+`table10.csv` for the same analysis that appears as `table11.csv` in the
+paper report.
+
 ### Frontiers Supplementary Data Sheet 1
 
 Use the local path of the ZIP or the extracted `Astro-PC-data` directory.
-Training, planning and `--input` use the repository and your own runs.
-The experimental observations are distributed with the article.
+For Tables 5 and S10 the paper report automatically reads the verified
+[Sheet 2 measurements](../reproduction/paper/step_size_control/README.md)
+included in the repository. Only Sheet 1 requires an external file.
 
 ```bash
 python -m astropc report paper --measurements /path/to/Supplementary_Data_Sheet_1_Astro-PC.zip
@@ -131,15 +142,16 @@ Individual sections go to `results/report/sections/NAME/`. Choose a fresh
 `--output` directory if you switch between the ZIP and the extracted folder.
 
 The reader verifies the `astro-pc-supplement` manifest and checks schema version 1.
-The ZIP contains 116 files including the guide, manifest and index. Its
-SHA-256 is `c1821f89ecde705e105acd9ab58b98b71940b1ebd89ba1c78d2495c4bc538834`.
+Data edition 2.5.1 contains 116 files including the guide, manifest and index. Its
+SHA-256 is `e084c49deac5b8a1608c01c13eba27c10fdb0d30133cc889073078877ad83157`.
 Keep the extracted directory intact. The reader verifies each indexed file,
 including all 570,740 CSV data rows and 20 replay schedules. A failed
 verification stops the report before it publishes any derived files.
 
-The analysis computes estimates from individual observations. It uses
-`tables/` to check all 16 numerical tables after calculation. For example,
-`tables/table_09.csv` corresponds to `table9.csv` in the output directory.
+The analysis computes estimates from individual observations. It checks
+16 numerical tables against `tables/` in Sheet 1 and two against the
+bundled Sheet 2 data, for a total of 18. For example, `tables/table_09.csv`
+in Sheet 1 corresponds to `table10.csv` in the paper report.
 `index.html` opens the report. `reconstruction.json` identifies the
 source, verified tables and generated files.
 The same input format supports `report matched25`, `report mnist-ablations`,
@@ -167,11 +179,12 @@ Panels 4C–D and Figure 5 use a GPU run with the same settings. Local runs use 
 metrics and layer stream throughout.
 
 For Figure S1, use K = 2, ρ = 0.85, weight rate 0.025, gain amplitude 0.5,
-smoothing 0.25, 0.5 or 1, coupling 0.1 and no pruning. Average the four
+smoothing 0.25, 0.5 or 1, state coupling 0.5 and no pruning. Average the four
 effective gains first. Then average the last 50 minibatches, requiring
 at least ten observations. With minibatches numbered from 1, the three
-curves peak at minibatches 59, 59 and 21, respectively. They do not measure
-relaxation with a fixed input.
+curves peak at minibatches 67, 59 and 57 with rolling mean gains of 1.192,
+1.187 and 1.157, respectively. They do not measure relaxation with a fixed input.
+Use a fresh output directory for runs that previously used coupling 0.1.
 
 ### XOR inference budget
 
@@ -196,8 +209,8 @@ mismatch across layers. The sweep writes the observations as
 The preliminary memory calibration used seed 0, K in {1, 2, 4}, 50 epochs,
 weight rate 0.025, gain scale 0.5 and coupling 0.1. Final test accuracy
 selected K = 2. The test set therefore contributed to this choice.
-The main evaluation uses weight rate 0.075, gain scale 0.25 and coupling
-0.5 when active. The hidden widths are 256, 256, 256 and 128. PC has
+The reference configuration uses weight rate 0.075, gain scale 0.25 and
+coupling 0.5 when active. The hidden widths are 256, 256, 256 and 128. PC has
 K = 0 and the controller off. The small early-learning subset uses 200
 images per class and selection seed 20260711. Full training uses 938
 updates per epoch with batch size 64.
@@ -209,6 +222,70 @@ Pruning requires Linux or WSL with `fork`. Replay pairs recipient s with
 donor 1000 + s. The commands `report replay-traces` and `report replay-fgsm`
 summarize the full five-recipient study. Switching deletion schedules changes
 the timing, number and identity of removed weights together.
+
+## MNIST learning-rate study
+
+Tables 5 and S10 compare the contribution of each mechanism at the original
+learning rate and at a rate selected for PC. To regenerate just these tables
+from the [bundled Sheet 2 measurements](../reproduction/paper/step_size_control/README.md)
+without training or downloading MNIST, run
+
+```bash
+python -m astropc report mnist-step-size
+```
+
+The tables are in `results/report/sections/mnist-step-size/`. To train the
+study on CPU and then repeat the analysis from those local measurements, use
+a fresh experiment directory. The second command is optional.
+
+```bash
+python -m astropc run mnist-step-size --workers 8 --output results/experiments/mnist-step-size
+python -m astropc report mnist-step-size --input results/experiments/mnist-step-size
+```
+
+`run paper --output DIR` runs the same study in `DIR/mnist-step-size/`.
+To add the experiment to an older study, pass that subdirectory as the
+standalone training destination, then run
+`report paper --input DIR --output DIR/report-revised` to keep the previous
+report and its original table numbering.
+The training command writes the initial comparison to `base/`, the
+follow-up to `followup/` and both tables to the experiment directory.
+The seeds and configurations are fixed. Each worker uses one CPU thread.
+
+### Rate selection and paired evaluation
+
+Training uses the same 2,000 images as Table 4. For validation, draw 150
+other training images per digit without replacement in digit order with
+NumPy's `default_rng(7)`. Train PC alone at 0.075, 0.1125, 0.15, 0.225,
+0.30, 0.45, 0.60 and 0.90 with seeds 1000–1007. These 64 pilot fits vary
+the common learning rate for weights and biases. The inference step size
+stays at 0.025. Select the lowest mean validation cross-entropy at update
+96, requiring eight finite results per eligible rate. Break ties in favor
+of the smaller rate. The archived runs selected 0.45. Fresh runs repeat
+the selection before evaluating the 10,000 test images.
+
+| Configuration | Original rate (0.075) | Selected rate |
+|---|---|---|
+| PC | A | D |
+| PC with fractional memory | B | E |
+| Astro-PC without pruning | H | F |
+| Astro-PC | C | G |
+
+The first comparison covered A–G (175 fits). An exploratory follow-up added
+H (25 fits) to isolate the effect of gain modulation at 0.075. Each seed
+from 0 to 24 uses the same initialization and minibatch order across all
+eight configurations. Each fit runs for three epochs of 32 updates with
+50 inference steps per update. The 1,600 records cover the training and
+test sets at updates 0, 32, 64 and 96.
+
+`table5.csv` summarizes test accuracy and training cross-entropy.
+`table_s10.csv` shows how test accuracy changes with each added component
+and compares full Astro-PC with PC at each rate. Differences are in percentage points
+with pointwise 95% paired t intervals conditional on the split and selected
+rate. In Sheet 2, A and C matched a separate reference run on the same CPU
+at all 400 checkpoints. Mean Astro-PC test accuracy was 82.5320% in C and
+82.5324% in Table 4. All learning-rate contrasts use the paired runs from
+this study.
 
 ## Switching and paired statistics
 
@@ -308,8 +385,8 @@ each run before comparing identical seeds.
 | `mean_other_context_drop_pp` | Mean signed previous minus current accuracy for those 56 events. Improvements contribute negative values |
 | `mean_entered_context_change_pp` | Mean signed current minus previous accuracy for the entered context over 14 transitions |
 
-Table 8 gives means and sample SDs for three methods and seven endpoints.
-For Table 9, each budget forms a family of 12 comparisons against PC or
+Table 9 gives means and sample SDs for three methods and seven endpoints.
+For Table 10, each budget forms a family of 12 comparisons against PC or
 passive. Adjust the two-sided paired t tests and exact sign flips separately
 with Holm. Figure 6 uses pointwise 95% paired t intervals for ten returns
 and three cycles of pixelation per seed. The three positions within a cycle
@@ -319,7 +396,7 @@ For Table S2, the change between visits is accuracy immediately before
 returning minus accuracy at the end of the previous visit, averaged within
 seed. `per_seed.csv` stores endpoints and `contrasts.csv` stores paired
 differences with 95% Student intervals, exact sign flips and Holm corrections.
-Table 10 retains the planned 12 slots for Holm correction. Nine contrasts
+Table 11 retains the planned 12 slots for Holm correction. Nine contrasts
 have 25 pairs. The five passive static and FGSM pairs never fill the other
 three slots. The 25-pair Figure S2 shows online training and epoch-end test
 accuracy and cross-entropy, each with one sample SD. Frozen training CE
@@ -338,8 +415,9 @@ python -m astropc run mnist-ablations --output results/experiments
 python -m astropc run mnist-passive --output results/experiments
 ```
 
-Use `report mnist-ablations --input DIR` to rebuild Table 11 and 30 paired
-contrasts when all variants are present. Holm adjustment covers the 30
+Use `report mnist-ablations --input DIR` to rebuild Table 12 and 30 paired
+contrasts when all variants are present. The standalone command retains the
+Sheet 1 filename `table11.csv`. Holm adjustment covers the 30
 contrasts separately for each test type. Comparisons spanning computing
 environments have limited attribution to the mechanism.
 See [validation and queue checks](../reproduction/experiments/README.md).
